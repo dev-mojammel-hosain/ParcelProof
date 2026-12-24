@@ -135,6 +135,45 @@ Legend: `PENDING` · `IN_PROGRESS` · `BLOCKED` · `PASS` · `FAIL`
   no change to FlowForge or the frozen specs, no remote push.
 - **Result:** PASS.
 
+### E-004 · INFRA — Docker Desktop storage migrated from `C:` to `D:\DockerData`
+
+- **Date:** 2026-12-24
+- **Type:** infrastructure maintenance, not a batch (no batch status changes)
+- **Mechanism:** Docker Desktop 4.103.0 → Settings → Resources → Advanced →
+  Disk image location (operator GUI); no registry edit, junction, symlink,
+  WSL unregister or manual VHDX move.
+- **Backup (retained):** `D:\DockerBackup\20261224-191441` —
+  `docker_data.vhdx` 11,582,570,496 bytes, SHA-256
+  `5FB35A7B3050BB7F9EED97870F99EDFB9CF1ED69BC3592ABB79CB8D47A80BCAB` (source
+  and copy matched), plus logical dumps and `RESTORE.md`.
+- **Active disk now:** `D:\DockerData\DockerDesktopWSL\disk\docker_data.vhdx`
+  (10.832 GiB); distro `ext4.vhdx` on `D:`; WSL registry `BasePath` and
+  `CustomWslDistroDir` both point at `D:\DockerData\DockerDesktopWSL`.
+- **Old location:** `C:\Users\jisan\AppData\Local\Docker\wsl` has **0 files**
+  (empty `disk` folder); `docker_data.vhdx` on `C:` no longer exists.
+- **Storage:** `C:` 18.69 → **29.59 GiB free (+10.90 GiB reclaimed)**;
+  `D:` 740.86 → **729.94 GiB**.
+- **Inventory:** 6 containers, 13 images, 6 networks, 4 volumes — no differences
+  before/after (`Compare-Object` empty).
+- **Data:** FlowForge 102 user tables / 24 live rows / 5 databases; volume
+  `supabase_db_FlowForge` keeps its 2026-12-17 creation date. ParcelProof: two
+  databases, five identities, schema `app` owned by `parcelproof_owner`,
+  migrator `inherit_option=false`.
+- **Restart persistence:** marker row in `app.migration_probe` survived a full
+  Docker Desktop stop/start; FlowForge counts unchanged; disk still on `D:`.
+  Marker table dropped afterwards.
+- **Config:** `PARCELPROOF_DOCKER_DRIVE=D:` in `.env` (git-ignored) and
+  documented in `.env.example`; `probe.mjs` and `up.mjs` now merge `.env` under
+  the process environment so the override is honoured.
+- **Commands:** `doctor` **0** (12 pass, 0 warn, 0 fail; `D:` 729.93 GiB,
+  status `pass`; B02/B07 `preferred`) · `doctor --db` **0** (16 pass) ·
+  `test:b01` **0** (45/45) · `test:b02` **0** (54/54) · `up --dry-run` **0**.
+- **Remaining Docker storage on `C:`:** Docker Desktop app 3,344 MB,
+  `~/.docker/cli-plugins` 702 MB (tooling), logs 22 MB, settings 0.7 MB — no
+  images, containers, volumes or build cache remain.
+- **Result:** PASS. BLK-001 fully resolved; WCH-006 closed; WCH-008 opened
+  (data disk now on an HDD).
+
 ## Failed attempts
 
 | Date | Batch | What failed | Kept because |

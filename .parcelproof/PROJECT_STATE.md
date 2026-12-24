@@ -31,7 +31,8 @@
 | Docker Desktop | Ready | 29.10.2, Compose v5.8.1, WSL2, 8 CPU, 7.677 GiB |
 | PostgreSQL | **Running in Docker** | `parcelproof-db` healthy; `postgres:18.7` by digest |
 | n8n | **Absent on host** | Runs in Docker (`n8nio/n8n:3.7.6` + runners) — B07 |
-| Disk headroom | Tight | `C:` **18.73 GiB** free; above the 15 GiB B02 floor, below the 20 GiB B07 target (WCH-006) |
+| Disk headroom | **Ready** | Docker data on `D:` — **729.93 GiB** free; 20 GiB target met (B02 + B07 `preferred`) |
+| Docker storage | **Migrated** | `D:\DockerData\DockerDesktopWSL\disk\docker_data.vhdx` (10.83 GiB); `C:` reclaimed 10.90 GiB (D-035) |
 | Ports | Ready | 8443, 5678, 5432 free; 54321/54322/54324 owned by FlowForge |
 
 ## Database (B02)
@@ -78,8 +79,9 @@ acceptance tests, and close no requirement.
 Execute **B03 — API skeleton, health, error envelope, OpenAPI export**.
 
 - Depends on: B02 (PASS). No blocker gates B03.
-- Storage: 18.73 GiB on `C:` (B03 pulls no image of its own beyond the pinned
-  `python:3.13-slim`, ~0.04 GiB compressed).
+- Storage: **729.93 GiB on `D:`** — Docker data was migrated from `C:` to
+  `D:\DockerData` (D-035). `PARCELPROOF_DOCKER_DRIVE=D:` is set in `.env`; the
+  doctor measures `D:` and reports `storage.status = pass`.
 - **Carry-forward from B02:** re-verify the permission assertions against the real
   `audit`, `source_events` and `receipts` tables in **B04** (the B02 denial tests
   used the representative `app.b02_probe_audit` fixture).

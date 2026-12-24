@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMPOSE_PROJECT, composeArgs, resolveProjectName } from '../lib/compose.mjs';
 import { SENSITIVE_KEYS, isPlaceholderValue, readEnvFile } from '../lib/env-file.mjs';
-import { probeStorage, resolveDockerDrive } from '../lib/probe.mjs';
+import { probeStorage, resolveDockerDrive, effectiveEnv } from '../lib/probe.mjs';
 import { CURRENT_STAGE, currentStageMinimumGiB } from '../lib/storage-policy.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -119,7 +119,7 @@ export async function run(argv = []) {
   }
 
   // 3 — storage floor for the current stage (D-030)
-  const drive = resolveDockerDrive();
+  const drive = resolveDockerDrive(effectiveEnv(envMap));
   const storage = probeStorage(drive);
   const minimum = currentStageMinimumGiB();
   if (!storage.probed) {

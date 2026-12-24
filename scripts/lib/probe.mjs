@@ -43,8 +43,10 @@ export function probeHost() {
 
 /**
  * The Docker Desktop disk image lives on the Windows system drive by default.
- * The settings file does not expose a data-folder key, so the drive is
- * configurable and defaults to SystemDrive. Recheck before B02.
+ * Docker Desktop 4.103 keeps the chosen location in
+ * `%APPDATA%\Docker\settings-store.json` as `CustomWslDistroDir`; the doctor
+ * reads PARCELPROOF_DOCKER_DRIVE (from .env or the environment) and otherwise
+ * falls back to SystemDrive. Re-measure whenever the location changes.
  */
 export function resolveDockerDrive(env = process.env, platform = process.platform) {
   if (platform !== 'win32') return '/';
@@ -53,6 +55,14 @@ export function resolveDockerDrive(env = process.env, platform = process.platfor
   const systemDrive = env.SystemDrive;
   if (typeof systemDrive === 'string' && /^[A-Za-z]:$/.test(systemDrive.trim())) return systemDrive.trim().toUpperCase();
   return 'C:';
+}
+
+/**
+ * Merge a parsed .env map under the process environment: a value in the
+ * process environment wins when both define the same key.
+ */
+export function effectiveEnv(envFile, env = process.env) {
+  return { ...(envFile ? Object.fromEntries(envFile) : {}), ...env };
 }
 
 export function probeStorage(drive) {
@@ -248,14 +258,18 @@ export async function collectSnapshot({
   env = process.env,
   platform = process.platform,
 } = {}) {
-  const host = probeHost();
-  const docker = probeDocker({ env, platform });
-  const tools = probeTools({ env, platform, dockerState: docker });
-  const ports = await probePorts();
-  const storage = probeStorage(resolveDockerDrive(env, platform));
-  const wsl = probeWsl({ env, platform });
-
   const envFile = readEnvFile(path.join(repoRoot, '.env'));
+  // .env supplies local overrides such as PARCELPROOF_DOCKER_DRIVE; the process
+  // environment wins when both define the same key.
+  const merged = effectiveEnv(envFile, env);
+
+  const host = probeHost();
+  const docker = probeDocker({ env: merged, platform });
+  const tools = probeTools({ env: merged, platform, dockerState: docker });
+  const ports = await probePorts();
+  const storage = probeStorage(resolveDockerDrive(merged, platform));
+  const wsl = probeWsl({ env: merged, platform });
+
   const secrets = collectSecretPresence({ envFile, processEnv: env });
   const secretValues = collectSecretValues({ envFile, processEnv: env });
 

@@ -23,11 +23,11 @@ condition. Clear a blocker only with evidence; then move it to the
 | WCH-003 | n8n 3.x does not save execution data when `EXECUTIONS_DATA_SAVE_ON_ERROR=none`, while TDD §6 requires a real triggered failure check for WF06. | WF06 receives an incomplete payload. Mitigation: confirm in B23 and rely on the `incidents` table as the record. |
 | WCH-004 | `C:` disk also holds the WSL virtual disk, which grows and does not shrink automatically. | Free space on `C:` drops below 5 GB at any point. |
 | WCH-005 | Host Python is 3.14.4; the API image will pin 3.13. Divergent interpreters can hide bugs in host-run tooling. | Any host-run Python task behaves differently from the container. Mitigation: run all Python through the container. |
-| WCH-006 | **B07 storage gate.** B02 was cleared under the 15 GiB band (D-030), but B07 keeps the **20 GiB** requirement. Free space on `C:` was 18.77 GiB at the B02 session start. | Free space on `C:` is below 20 GiB when B07 is reached. Re-measure and resolve before pulling n8n, runners and the remaining images. |
-| WCH-007 | **Mid-batch floor.** D-030 stops infrastructure expansion if free space falls below **15 GiB** during B02. | `npm run doctor` reports `storage.freeGiB` below 15 at any point during B02. `up` refuses to start below this floor. |
+| WCH-007 | **Mid-batch floor.** D-030 stops infrastructure expansion if free space falls below **15 GiB**. Since the migration `D:` holds 729.9 GiB, so the floor is far away. | `npm run doctor` reports `storage.freeGiB` below 15 at any point. `up` refuses to start below this floor. |
+| WCH-008 | **Docker data now sits on an HDD.** `D:` is a SATA HDD (ST1000LM035); `C:` was NVMe. | Container/volume I/O becomes a bottleneck in T15 performance work (B27). Measure before concluding; the migration was a deliberate trade. |
 
 ## Resolved
 
 | ID | Resolution | Date | Evidence |
 |---|---|---|---|
-| BLK-001 | **Cleared for B02 only.** Product owner adopted a stage-specific storage policy (D-030): <10 GiB hard failure · 10–<15 insufficient for B02 · **15–<20 B02 permitted with monitoring** · ≥20 preferred. Verified Docker drive is `C:` (VHDX confirmed) with **18.77 GiB free** at the B02 session start (17.45 GiB at the first verification). **B07 keeps its 20 GiB requirement** — see WCH-006. | 2026-12-24 | `evidence/runs/2026-12-24-blk001-verification.md`; `evidence/runs/2026-12-24-b02-evidence.md` |
+| BLK-001 | **Fully resolved.** Docker Desktop storage migrated from `C:` to `D:\DockerData` (D-035). The active disk is `D:\DockerData\DockerDesktopWSL\disk\docker_data.vhdx`, confirmed by file, WSL registry and `CustomWslDistroDir`. `D:` has **729.93 GiB free** — the **20 GiB** readiness target (and the B07 gate) passes. `C:` reclaimed 10.90 GiB. `PARCELPROOF_DOCKER_DRIVE=D:` is set in `.env`. | 2026-12-24 | `evidence/runs/2026-12-24-docker-migration-evidence.md`; `evidence/runs/2026-12-24-docker-migration-doctor.json` |

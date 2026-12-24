@@ -5,6 +5,86 @@ new entry if something was wrong.
 
 ---
 
+## S-005 · 2026-12-24 · Infrastructure — Docker Desktop storage migrated to `D:\DockerData`
+
+**Operator:** Cline · **Type:** infrastructure maintenance (not a batch) · **Result:** **PASS** (evidence E-004)
+
+### What happened
+
+The operator completed the Docker Desktop GUI step (Settings → Resources →
+Advanced → Disk image location → `D:\DockerData`). This session verified the
+outcome and closed BLK-001.
+
+### Verified — physical location
+
+- `D:\DockerData\DockerDesktopWSL\disk\docker_data.vhdx` — **10.832 GiB**.
+- WSL registry `BasePath` for `docker-desktop` →
+  `\\?\D:\DockerData\DockerDesktopWSL\main`.
+- `%APPDATA%\Docker\settings-store.json` → `CustomWslDistroDir = D:\DockerData\DockerDesktopWSL`.
+- `C:\Users\jisan\AppData\Local\Docker\wsl` holds **0 files**; `docker_data.vhdx`
+  on `C:` no longer exists (removed by Docker Desktop, not by this session).
+
+### Verified — data and inventory
+
+| Check | Result |
+|---|---|
+| Containers / images / networks / volumes | 6 / 13 / 6 / 4 — identical to `inventory-before.json` |
+| FlowForge Supabase | 102 user tables, 24 live rows, 5 databases; volume creation date preserved |
+| ParcelProof | `parcelproof` + `n8n`, 5 identities, schema `app` owned by `parcelproof_owner`, migrator `inherit_option=false` |
+| Restart persistence | full `docker desktop stop` → `start`: marker row survived, counts unchanged, disk still on `D:` |
+
+### Storage before and after
+
+| Point | `C:` free | `D:` free |
+|---|---|---|
+| Before migration | 18.69 GiB | 740.86 GiB |
+| **After migration** | **29.59 GiB (+10.90 reclaimed)** | **729.94 GiB** |
+
+### Code and configuration
+
+- `.env` (git-ignored): `PARCELPROOF_DOCKER_DRIVE=D:`.
+- `.env.example`: key documented; `init-env` regenerates it.
+- `scripts/lib/probe.mjs`: new `effectiveEnv()` merges `.env` under the process
+  environment; `collectSnapshot()` uses it so the drive override is honoured.
+- `scripts/tasks/up.mjs`: storage floor uses the same merged environment.
+- `tests/b02/docker-drive.test.mjs`: 5 new checks (b02 49 → 54).
+
+### Commands
+
+| Command | Exit | Result |
+|---|---|---|
+| `npm run doctor` | 0 | 12 pass, 0 warn, 0 fail · `D:` 729.93 GiB · status `pass` |
+| `npm run --silent doctor -- --db` | 0 | 16 pass, 0 warn, 0 fail, 1 info |
+| `npm run --silent doctor -- --json` | 0 | `storage.drive=D:`, B02 `preferred`, B07 `preferred` |
+| `npm run test:b01` | 0 | 45/45 |
+| `npm run test:b02` | 0 | 54/54 |
+| `npm run --silent up -- --dry-run` | 0 | `drive: D:`, 729.93 GiB |
+
+### Remaining Docker storage on `C:`
+
+Docker Desktop application 3,344 MB; `~/.docker/cli-plugins` 702 MB (tooling);
+logs 22 MB; settings 0.7 MB. **No images, containers, volumes or build cache.**
+Application and tooling stay on `C:` by policy.
+
+### Records updated
+
+`BLOCKERS.md` (BLK-001 resolved, WCH-006 closed, WCH-008 opened), `DECISIONS.md`
+(D-035), `PROJECT_STATE.md`, `DEVELOPMENT_LEDGER.md` (E-004), `SESSION_LOG.md`,
+`docs/ENVIRONMENT_AUDIT.md`. Evidence: `evidence/runs/2026-12-24-docker-migration-*`.
+
+### Notes
+
+- Two `doctor` runs executed concurrently can false-fail the port check because
+  the availability probe binds each port briefly. Sequential runs are clean.
+- `D:` is an HDD; expect slower container/volume I/O (WCH-008).
+
+### Next session
+
+Resume **B03 — API skeleton** (T01/T02, W02). Do not start until the operator
+confirms. Backup at `D:\DockerBackup\20261224-191441` is retained.
+
+---
+
 ## S-004 · 2026-12-24 · Batch B02 — Compose topology, PostgreSQL 18.7, five identities
 
 **Operator:** Cline · **Batch:** B02 (W01) · **Result:** **PASS** (evidence E-003)

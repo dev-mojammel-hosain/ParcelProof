@@ -1,0 +1,310 @@
+{
+  "schemaVersion": 2,
+  "batch": "B01",
+  "generatedAt": "2026-12-24T13:54:17.712Z",
+  "host": {
+    "platform": "win32",
+    "release": "10.0.26300",
+    "arch": "x64",
+    "osName": "Windows 11 Home Single Language",
+    "osVersion": "10.0.26300",
+    "timezone": "Asia/Dhaka",
+    "cpus": 8,
+    "totalMemoryMiB": 16221,
+    "freeMemoryMiB": 5791
+  },
+  "tools": [
+    {
+      "name": "node",
+      "required": true,
+      "present": true,
+      "version": "24.21.0",
+      "note": null
+    },
+    {
+      "name": "npm",
+      "required": false,
+      "present": true,
+      "version": "11.19.0",
+      "note": null
+    },
+    {
+      "name": "git",
+      "required": true,
+      "present": true,
+      "version": "2.54.0.windows.1",
+      "note": null
+    },
+    {
+      "name": "docker",
+      "required": true,
+      "present": true,
+      "version": "29.10.2",
+      "note": null
+    },
+    {
+      "name": "docker compose",
+      "required": true,
+      "present": true,
+      "version": "5.8.1",
+      "note": null
+    },
+    {
+      "name": "wsl",
+      "required": false,
+      "present": true,
+      "version": null,
+      "note": "distro docker-desktop"
+    }
+  ],
+  "ports": [
+    {
+      "port": 8443,
+      "purpose": "desk gateway (loopback)",
+      "available": true
+    },
+    {
+      "port": 5678,
+      "purpose": "n8n editor (loopback)",
+      "available": true
+    },
+    {
+      "port": 5432,
+      "purpose": "PostgreSQL",
+      "available": true
+    }
+  ],
+  "storage": {
+    "drive": "D:",
+    "freeGiB": 729.93,
+    "failBelowGiB": 10,
+    "readinessTargetGiB": 20,
+    "status": "pass",
+    "probed": true,
+    "error": null
+  },
+  "readiness": {
+    "advisoryTargetGiB": 20,
+    "hardFailBelowGiB": 10,
+    "globalStatus": "pass",
+    "batches": [
+      {
+        "batch": "B02",
+        "minGiB": 15,
+        "label": "PostgreSQL 18.7 image and database volume",
+        "state": "preferred",
+        "message": "B02 preferred: 729.93 GiB free meets the 15 GiB requirement and the 20 GiB advisory"
+      },
+      {
+        "batch": "B07",
+        "minGiB": 20,
+        "label": "n8n, runners and supporting images",
+        "state": "preferred",
+        "message": "B07 preferred: 729.93 GiB free meets the 20 GiB requirement and the 20 GiB advisory"
+      }
+    ]
+  },
+  "docker": {
+    "present": true,
+    "daemonReachable": true,
+    "serverVersion": "29.10.2",
+    "containers": [
+      {
+        "name": "parcelproof-db",
+        "image": "postgres:18.7",
+        "state": "running",
+        "project": "parcelproof"
+      },
+      {
+        "name": "supabase_auth_FlowForge",
+        "image": "public.ecr.aws/supabase/gotrue:v2.199.0",
+        "state": "running",
+        "project": "flowforge"
+      },
+      {
+        "name": "supabase_db_FlowForge",
+        "image": "public.ecr.aws/supabase/postgres:17.12.0.006",
+        "state": "running",
+        "project": "flowforge"
+      },
+      {
+        "name": "supabase_inbucket_FlowForge",
+        "image": "public.ecr.aws/supabase/mailpit:v1.31.3",
+        "state": "running",
+        "project": "flowforge"
+      },
+      {
+        "name": "supabase_kong_FlowForge",
+        "image": "public.ecr.aws/supabase/kong:2.8.1",
+        "state": "running",
+        "project": "flowforge"
+      },
+      {
+        "name": "supabase_rest_FlowForge",
+        "image": "public.ecr.aws/supabase/postgrest:v16.7",
+        "state": "running",
+        "project": "flowforge"
+      }
+    ],
+    "foreignCount": 5,
+    "error": null
+  },
+  "wsl": {
+    "present": true,
+    "distro": "docker-desktop"
+  },
+  "env": {
+    "filePresent": true,
+    "secrets": [
+      {
+        "name": "POSTGRES_SUPERUSER_PASSWORD",
+        "present": true,
+        "source": "env-file"
+      },
+      {
+        "name": "PARCELPROOF_OWNER_PASSWORD",
+        "present": true,
+        "source": "env-file"
+      },
+      {
+        "name": "PARCELPROOF_MIGRATOR_PASSWORD",
+        "present": true,
+        "source": "env-file"
+      },
+      {
+        "name": "PARCELPROOF_APP_PASSWORD",
+        "present": true,
+        "source": "env-file"
+      },
+      {
+        "name": "PARCELPROOF_MAINT_PASSWORD",
+        "present": true,
+        "source": "env-file"
+      },
+      {
+        "name": "N8N_DB_PASSWORD",
+        "present": true,
+        "source": "env-file"
+      },
+      {
+        "name": "N8N_ENCRYPTION_KEY",
+        "present": true,
+        "source": "env-file"
+      },
+      {
+        "name": "N8N_RUNNERS_AUTH_TOKEN",
+        "present": true,
+        "source": "env-file"
+      },
+      {
+        "name": "N8N_BASIC_AUTH_PASSWORD",
+        "present": true,
+        "source": "env-file"
+      },
+      {
+        "name": "API_SESSION_SECRET",
+        "present": true,
+        "source": "env-file"
+      },
+      {
+        "name": "API_CSRF_SECRET",
+        "present": true,
+        "source": "env-file"
+      },
+      {
+        "name": "SEED_ANALYST_PASSWORD",
+        "present": true,
+        "source": "env-file"
+      },
+      {
+        "name": "SEED_REVIEWER_PASSWORD",
+        "present": true,
+        "source": "env-file"
+      },
+      {
+        "name": "SEED_LEAD_PASSWORD",
+        "present": true,
+        "source": "env-file"
+      },
+      {
+        "name": "SEED_MAINTAINER_PASSWORD",
+        "present": true,
+        "source": "env-file"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "id": "tool:node",
+      "status": "pass",
+      "message": "node 24.21.0"
+    },
+    {
+      "id": "tool:npm",
+      "status": "pass",
+      "message": "npm 11.19.0"
+    },
+    {
+      "id": "tool:git",
+      "status": "pass",
+      "message": "git 2.54.0.windows.1"
+    },
+    {
+      "id": "tool:docker",
+      "status": "pass",
+      "message": "docker 29.10.2"
+    },
+    {
+      "id": "tool:docker compose",
+      "status": "pass",
+      "message": "docker compose 5.8.1"
+    },
+    {
+      "id": "tool:wsl",
+      "status": "pass",
+      "message": "wsl present"
+    },
+    {
+      "id": "port:8443",
+      "status": "pass",
+      "message": "port 8443 (desk gateway (loopback)) is free"
+    },
+    {
+      "id": "port:5678",
+      "status": "pass",
+      "message": "port 5678 (n8n editor (loopback)) is free"
+    },
+    {
+      "id": "port:5432",
+      "status": "pass",
+      "message": "port 5432 (PostgreSQL) is free"
+    },
+    {
+      "id": "storage",
+      "status": "pass",
+      "message": "D: has 729.93 GiB free"
+    },
+    {
+      "id": "docker-daemon",
+      "status": "pass",
+      "message": "daemon 29.10.2; 6 container(s), 5 outside the parcelproof project"
+    },
+    {
+      "id": "wsl",
+      "status": "info",
+      "message": "wsl present; default distro docker-desktop"
+    },
+    {
+      "id": "env",
+      "status": "pass",
+      "message": "all 15 secrets set"
+    }
+  ],
+  "summary": {
+    "pass": 12,
+    "warn": 0,
+    "fail": 0,
+    "info": 1
+  },
+  "exitCode": 0
+}

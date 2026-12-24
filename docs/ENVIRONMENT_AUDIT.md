@@ -16,7 +16,7 @@ installation, no container start, no configuration change.
 | Time zone | Bangladesh Standard Time (Asia/Dhaka, UTC+06:00) |
 | Logical CPUs | 8 |
 | Physical memory | 15.84 GB total, 3.53 GB free at audit time |
-| Disks | `C:` 100.4 GB used / **17.47 GB free**; `D:` 129.74 used / 751.64 free; `E:` 22.88 used / 27.12 free |
+| Disks | **2026-12-24 (post-migration):** `C:` **29.59 GiB free**, `D:` **729.94 GiB free**, `E:` 27.12 GiB free. *Original audit (2026-12-24, pre-migration):* `C:` 100.4 GB used / 17.47 GB free; `D:` 129.74 used / 751.64 free; `E:` 22.88 used / 27.12 free |
 | Project location | `E:\` (NTFS) |
 | WSL | WSL2, default distribution `docker-desktop`, state Running |
 
@@ -52,7 +52,7 @@ installation, no container start, no configuration change.
 | Cgroup | v2 |
 | CPUs available to Docker | 8 |
 | Memory available to Docker | **7.677 GiB** |
-| Docker root | `/var/lib/docker` inside the WSL disk (stored on `C:`) |
+| Docker root | `/var/lib/docker` inside the WSL disk — **on `D:` since 2026-12-24** (`D:\DockerData\DockerDesktopWSL\disk\docker_data.vhdx`, 10.83 GiB; was on `C:`, D-035) |
 | Images cached | 12 Supabase images only (no Postgres, n8n, Python, Node or Caddy image) |
 
 ## 3. Host vs container split
@@ -118,7 +118,7 @@ profile off". Observed: 8 CPUs and 7.677 GiB available to Docker.
 |---|---|---|---|
 | CPU | 4 logical | 8 | Comfortable |
 | Memory | 8 GiB | 7.677 GiB | **Just under** — fits only with the metrics profile off and explicit container limits |
-| Disk (images) | ~6–10 GB | 17.47 GB on `C:` | **Tight** — critical blocker BLK-001 |
+| Disk (images) | ~6–10 GB | **729.94 GiB on `D:`** (was 17.47 GB on `C:`) | **Comfortable** — BLK-001 resolved by D-035 on 2026-12-24 |
 | Disk (project) | < 1 GB | 27.12 GB on `E:` | Fine |
 
 Planned memory budget (must be enforced with `mem_limit` in Compose):
@@ -145,8 +145,11 @@ Planned memory budget (must be enforced with `mem_limit` in Compose):
    project.
 4. **Local TLS trust.** Importing a root CA into the Windows trust store needs
    an administrator prompt. *Mitigation:* BLK-003 offers two explicit options.
-5. **WSL disk growth.** The Docker disk image on `C:` grows and does not shrink
-   automatically. *Mitigation:* BLK-001, plus a `doctor` disk check.
+5. **WSL disk growth.** The Docker disk image grows and does not shrink
+   automatically. *Mitigation:* a `doctor` disk check. On 2026-12-24 the image
+   was moved from `C:` to `D:\DockerData` (D-035); the free-space target is now
+   measured on `D:` (729.94 GiB free). `D:` is an HDD, so I/O is slower — see
+   WCH-008.
 
 ## 8. Missing prerequisites
 

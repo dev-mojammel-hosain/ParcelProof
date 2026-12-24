@@ -539,3 +539,28 @@ Format: **Context → Decision → Consequences → Revisit when**.
   container recreation. A future major upgrade must follow the image's own
   `pg_upgrade` guidance.
 - **Revisit:** at the next PostgreSQL major version.
+
+## D-035 · Docker Desktop storage migrated from C: to D:\DockerData
+
+- **Status:** Accepted (2026-12-24, operator authorisation)
+- **Context:** `C:` (117.87 GiB NVMe) held Docker Desktop's 10.8 GiB data disk
+  and had only ~18.7 GiB free, which blocked image-heavy batches under D-030.
+  `D:` (881 GiB on a 1 TB SATA HDD) had ~751 GiB free and was designated for
+  development data.
+- **Decision:**
+  - Migrate with Docker Desktop's supported **Settings → Resources → Advanced →
+    Disk image location** control (the 4.103 CLI has no equivalent command).
+    No registry edit, junction, symlink, WSL unregister or manual VHDX move.
+  - Target `D:\DockerData`; Docker Desktop created
+    `D:\DockerData\DockerDesktopWSL\{disk\docker_data.vhdx,main\ext4.vhdx}` and
+    records `CustomWslDistroDir = D:\DockerData\DockerDesktopWSL`.
+  - ParcelProof sets `PARCELPROOF_DOCKER_DRIVE=D:` in `.env` (git-ignored) and
+    documents it in `.env.example`; the doctor and `up` now merge `.env` under
+    the process environment so the override is honoured (process env wins).
+  - The 20 GiB readiness target is unchanged and now applies to `D:`.
+- **Consequences:** `C:` regained 10.90 GiB; `D:` has 729.93 GiB free so both
+  the B02 and B07 gates read `preferred`; BLK-001 is fully resolved. The data
+  disk now sits on a **5400 rpm HDD** instead of NVMe — I/O is slower, which is
+  a deliberate trade recorded as WCH-008. The pre-migration backup stays at
+  `D:\DockerBackup\20261224-191441`.
+- **Revisit:** if I/O becomes a bottleneck in T15/B27, or if `D:` fills up.
