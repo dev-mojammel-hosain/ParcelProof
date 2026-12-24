@@ -1,6 +1,6 @@
 # PROJECT STATE — ParcelProof
 
-**Last updated:** 2026-12-24 · **Phase:** P01 · B01 · B02 · B03 · B04 · B05 complete · **Revision:** see `git log`
+**Last updated:** 2026-12-24 · **Phase:** P01 · B01 · B02 · B03 · B04 · B05 complete · **Revision:** `1f8ccc1`
 
 ## Headline
 

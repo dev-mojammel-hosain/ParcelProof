@@ -6,7 +6,7 @@ new entry if something was wrong.
 ---
 ## S-008 · 2026-12-24 · Batch B05 — Sessions, roles, CSRF, seeded identities, service scopes
 
-**Operator:** Cline · **Batch:** B05 (W01) · **Result:** **PASS** (evidence E-007)
+**Operator:** Cline · **Batch:** B05 (W01) · **Result:** **PASS** (evidence E-007, commit `1f8ccc1`)
 
 ### What changed
 

@@ -249,7 +249,7 @@ Legend: `PENDING` · `IN_PROGRESS` · `BLOCKED` · `PASS` · `FAIL`
 ### E-007 · B05 — Authentication, authorization, CSRF, seeding, service scopes
 
 - **Date:** 2026-12-24
-- **Revision:** worktree based on `d258fd6` (B04); commit recorded in `git log`
+- **Revision:** commit `1f8ccc1` on `main` (base `d258fd6`)
 - **Status:** PASS
 - **Preflight (all re-run before touching code):** `doctor` 0, `doctor --db` 0,
   `migrate -- --check` 0 (`head=bcf44cc3e960 applied=bcf44cc3e960`), `test:b01`
