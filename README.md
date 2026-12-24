@@ -105,22 +105,31 @@ database or port with FlowForge or any other project on this host.
 
 ## Getting started
 
-Available now (B01):
+Available now (B01 + B02):
 
 ```powershell
 npm run doctor                        # environment and port report, no secrets
 npm run --silent doctor -- --json     # same, machine-readable
-npm run test:b01                      # 47 task-runner checks
+npm run doctor -- --db                # adds the live database section
+npm run --silent init-env             # generate .env (refuses to overwrite)
+npm run up                            # start the parcelproof stack (db)
+npm run down                          # stop it; volumes are never removed
+npm run test:b01                      # 45 task-runner checks
+npm run test:b02                      # 49 database and topology checks
 ```
 
 Exit codes: `0` all checks pass, `1` a check failed, `2` usage error or task not
-implemented. Every other task (`up`, `migrate`, `seed`, `check`, …) exits 2 and
-names the batch that will implement it.
+implemented. Tasks from later batches (`migrate`, `seed`, `check`, …) exit 2 and
+name the batch that will implement them.
 
 `doctor` reports tools, the three required ports, free space on the Docker
 drive, the containers it can see, and whether each secret is set — never a
-value. It fails below 10 GiB free and warns below the 20 GiB readiness target
-for B02 and B07.
+value. It fails below 10 GiB free and warns below the 20 GiB advisory target;
+a separate `readiness` section applies the per-batch gates from D-030.
+
+`up` refuses to run unless the compose project resolves to `parcelproof`, the
+env file holds real secrets, and free space meets the current stage floor
+(15 GiB for B02).
 
 ## Documentation map
 

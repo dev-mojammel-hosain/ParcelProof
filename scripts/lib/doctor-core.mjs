@@ -1,7 +1,9 @@
 // Doctor core: a pure function over an environment snapshot, plus renderers.
 // Kept free of I/O so failure paths are testable with simulated snapshots.
 
-export const REPORT_SCHEMA_VERSION = 1;
+import { evaluateStoragePolicy } from './storage-policy.mjs';
+
+export const REPORT_SCHEMA_VERSION = 2;
 export const BATCH = 'B01';
 
 const STATUS = { PASS: 'pass', WARN: 'warn', FAIL: 'fail', INFO: 'info' };
@@ -98,6 +100,55 @@ function evaluateEnv(env, checks) {
   }
 }
 
+function evaluateDatabase(database, checks) {
+  const healthy = database.state === 'running' && database.health === 'healthy';
+  checks.push(
+    makeCheck(
+      'db:container',
+      healthy ? STATUS.PASS : STATUS.FAIL,
+      healthy
+        ? `${database.container} is running and healthy`
+        : `${database.container} state=${database.state} health=${database.health ?? 'none'}`,
+    ),
+  );
+
+  const expected = ['n8n:n8n_owner', 'parcelproof:parcelproof_owner'];
+  const actual = database.databases.map((entry) => `${entry.name}:${entry.owner}`);
+  const databasesOk = expected.every((entry) => actual.includes(entry));
+  checks.push(
+    makeCheck(
+      'db:databases',
+      databasesOk ? STATUS.PASS : STATUS.FAIL,
+      databasesOk
+        ? `databases ${actual.join(', ')}`
+        : `expected ${expected.join(', ')}; saw ${actual.join(', ') || 'none'}`,
+    ),
+  );
+
+  const privileged = database.roles.filter((role) => role.superuser || role.createdb || role.createrole);
+  const rolesOk = database.roles.length === 5 && privileged.length === 0;
+  checks.push(
+    makeCheck(
+      'db:roles',
+      rolesOk ? STATUS.PASS : STATUS.FAIL,
+      rolesOk
+        ? '5 least-privilege identities, none privileged'
+        : `roles=${database.roles.length}, privileged=${privileged.map((r) => r.name).join(',') || 'none'}`,
+    ),
+  );
+
+  const schemaOk = database.schemaApp === true && database.schemaAppOwner === 'parcelproof_owner';
+  checks.push(
+    makeCheck(
+      'db:schema',
+      schemaOk ? STATUS.PASS : STATUS.FAIL,
+      schemaOk
+        ? 'schema app owned by parcelproof_owner'
+        : `schema app present=${database.schemaApp} owner=${database.schemaAppOwner ?? 'none'}`,
+    ),
+  );
+}
+
 /**
  * Evaluate a snapshot. Returns the ordered report and the process exit code
  * (1 when any check fails, otherwise 0).
@@ -109,6 +160,7 @@ export function evaluateDoctor(snapshot) {
   evaluatePorts(snapshot.ports, checks);
   const storageStatus = evaluateStorage(snapshot.storage, checks);
   evaluateDocker(snapshot.docker, checks);
+  if (snapshot.database) evaluateDatabase(snapshot.database, checks);
   checks.push(
     makeCheck(
       'wsl',
@@ -124,6 +176,12 @@ export function evaluateDoctor(snapshot) {
   for (const check of checks) summary[check.status] += 1;
 
   const exitCode = summary.fail > 0 ? 1 : 0;
+
+  // Separate batch-readiness evaluation (D-030). The global advisory in
+  // `storage.status` is untouched; this only answers "may this batch start?".
+  const readiness = evaluateStoragePolicy(
+    snapshot.storage.probed ? snapshot.storage.freeGiB : null,
+  );
 
   const report = {
     schemaVersion: REPORT_SCHEMA_VERSION,
@@ -141,9 +199,11 @@ export function evaluateDoctor(snapshot) {
       probed: snapshot.storage.probed,
       error: snapshot.storage.error,
     },
+    readiness,
     docker: snapshot.docker,
     wsl: snapshot.wsl,
     env: snapshot.env,
+    ...(snapshot.database ? { database: snapshot.database } : {}),
     checks,
     summary,
     exitCode,
@@ -211,6 +271,12 @@ export function renderText(report, secrets = []) {
   );
   lines.push('');
 
+  lines.push('Readiness (D-030)');
+  for (const entry of report.readiness.batches) {
+    lines.push(`  ${entry.message}`);
+  }
+  lines.push('');
+
   lines.push('Docker');
   if (!docker.present) {
     lines.push('  docker not found');
@@ -233,6 +299,17 @@ export function renderText(report, secrets = []) {
     lines.push(`    ${pad(secret.name, 30)} ${secret.present ? `set (${secret.source})` : 'absent'}`);
   }
   lines.push('');
+
+  if (report.database) {
+    lines.push('Database (live)');
+    lines.push(`  container ${report.database.container} · state ${report.database.state} · health ${report.database.health ?? 'none'}`);
+    for (const entry of report.database.databases) {
+      lines.push(`  database ${entry.name} owned by ${entry.owner}`);
+    }
+    lines.push(`  roles ${report.database.roles.map((role) => role.name).join(', ') || 'none'}`);
+    lines.push(`  schema app owner ${report.database.schemaAppOwner ?? 'none'}`);
+    lines.push('');
+  }
 
   lines.push('Checks');
   for (const check of report.checks) {

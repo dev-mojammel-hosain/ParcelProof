@@ -4,8 +4,9 @@
 
 const TASKS = [
   { name: 'doctor', batch: 'B01', description: 'environment and port report (no secrets)', module: './tasks/doctor.mjs' },
-  { name: 'up', batch: 'B02', description: 'start the parcelproof sandbox stack' },
-  { name: 'down', batch: 'B02', description: 'stop the parcelproof sandbox stack' },
+  { name: 'init-env', batch: 'B02', description: 'generate local secrets into .env (git-ignored)', module: './tasks/init-env.mjs' },
+  { name: 'up', batch: 'B02', description: 'start the parcelproof sandbox stack', module: './tasks/up.mjs' },
+  { name: 'down', batch: 'B02', description: 'stop the parcelproof sandbox stack', module: './tasks/down.mjs' },
   { name: 'check', batch: 'B03', description: 'lint, typecheck, contract diff, tests' },
   { name: 'migrate', batch: 'B04', description: 'apply Alembic migrations' },
   { name: 'seed', batch: 'B05', description: 'load the fictional merchant and demo identities' },

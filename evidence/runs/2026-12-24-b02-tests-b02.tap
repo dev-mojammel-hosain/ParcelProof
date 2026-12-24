@@ -1,0 +1,304 @@
+﻿TAP version 13
+# Subtest: compose guard: the compose file declares the parcelproof project
+ok 1 - compose guard: the compose file declares the parcelproof project
+  ---
+  duration_ms: 1.8589
+  type: 'test'
+  ...
+# Subtest: compose guard: a foreign COMPOSE_PROJECT_NAME is refused
+ok 2 - compose guard: a foreign COMPOSE_PROJECT_NAME is refused
+  ---
+  duration_ms: 0.6693
+  type: 'test'
+  ...
+# Subtest: compose guard: a compose file declaring another project is refused
+ok 3 - compose guard: a compose file declaring another project is refused
+  ---
+  duration_ms: 0.4455
+  type: 'test'
+  ...
+# Subtest: compose guard: compose argv is always pinned to the parcelproof project
+ok 4 - compose guard: compose argv is always pinned to the parcelproof project
+  ---
+  duration_ms: 1.001
+  type: 'test'
+  ...
+# Subtest: compose guard: volume removal flags are rejected
+ok 5 - compose guard: volume removal flags are rejected
+  ---
+  duration_ms: 0.3734
+  type: 'test'
+  ...
+# Subtest: up --dry-run exits 0 and prints a project-scoped command without running it
+ok 6 - up --dry-run exits 0 and prints a project-scoped command without running it
+  ---
+  duration_ms: 96.0597
+  type: 'test'
+  ...
+# Subtest: up refuses when COMPOSE_PROJECT_NAME points at another project
+ok 7 - up refuses when COMPOSE_PROJECT_NAME points at another project
+  ---
+  duration_ms: 112.7348
+  type: 'test'
+  ...
+# Subtest: up refuses when the env file is missing
+ok 8 - up refuses when the env file is missing
+  ---
+  duration_ms: 208.4969
+  type: 'test'
+  ...
+# Subtest: down --dry-run exits 0 and never removes volumes
+ok 9 - down --dry-run exits 0 and never removes volumes
+  ---
+  duration_ms: 98.7989
+  type: 'test'
+  ...
+# Subtest: doctor --db: reports the live database and exits 0
+ok 10 - doctor --db: reports the live database and exits 0
+  ---
+  duration_ms: 2058.7273
+  type: 'test'
+  ...
+# Subtest: doctor without --db keeps the original report shape
+ok 11 - doctor without --db keeps the original report shape
+  ---
+  duration_ms: 1318.0671
+  type: 'test'
+  ...
+# Subtest: init-env: writes every sensitive key with a generated, non-placeholder value
+ok 12 - init-env: writes every sensitive key with a generated, non-placeholder value
+  ---
+  duration_ms: 100.4464
+  type: 'test'
+  ...
+# Subtest: init-env: generated secrets are distinct and high entropy
+ok 13 - init-env: generated secrets are distinct and high entropy
+  ---
+  duration_ms: 94.7279
+  type: 'test'
+  ...
+# Subtest: init-env: never prints a generated secret value
+ok 14 - init-env: never prints a generated secret value
+  ---
+  duration_ms: 126.097
+  type: 'test'
+  ...
+# Subtest: init-env: refuses to overwrite an existing file and leaves it untouched
+ok 15 - init-env: refuses to overwrite an existing file and leaves it untouched
+  ---
+  duration_ms: 177.9181
+  type: 'test'
+  ...
+# Subtest: init-env: keeps non-secret defaults from .env.example
+ok 16 - init-env: keeps non-secret defaults from .env.example
+  ---
+  duration_ms: 107.9188
+  type: 'test'
+  ...
+# Subtest: init-env: replaces the backup path placeholder with a location outside the repository
+ok 17 - init-env: replaces the backup path placeholder with a location outside the repository
+  ---
+  duration_ms: 95.9983
+  type: 'test'
+  ...
+# Subtest: init-env: .env is ignored by git
+ok 18 - init-env: .env is ignored by git
+  ---
+  duration_ms: 51.8168
+  type: 'test'
+  ...
+# Subtest: live: the database container is running and healthy
+ok 19 - live: the database container is running and healthy
+  ---
+  duration_ms: 150.8178
+  type: 'test'
+  ...
+# Subtest: live: five identities exist and none is privileged
+ok 20 - live: five identities exist and none is privileged
+  ---
+  duration_ms: 364.965
+  type: 'test'
+  ...
+# Subtest: live: parcelproof and n8n exist with distinct owners
+ok 21 - live: parcelproof and n8n exist with distinct owners
+  ---
+  duration_ms: 194.9305
+  type: 'test'
+  ...
+# Subtest: live: each identity authenticates over TCP with its generated password
+ok 22 - live: each identity authenticates over TCP with its generated password
+  ---
+  duration_ms: 1061.1643
+  type: 'test'
+  ...
+# Subtest: live: a wrong password is rejected
+ok 23 - live: a wrong password is rejected
+  ---
+  duration_ms: 205.289
+  type: 'test'
+  ...
+# Subtest: live: isolation ÔÇö n8n_owner cannot connect to the parcelproof database
+ok 24 - live: isolation ÔÇö n8n_owner cannot connect to the parcelproof database
+  ---
+  duration_ms: 284.1066
+  type: 'test'
+  ...
+# Subtest: live: isolation ÔÇö parcelproof_app cannot connect to the n8n database
+ok 25 - live: isolation ÔÇö parcelproof_app cannot connect to the n8n database
+  ---
+  duration_ms: 234.0599
+  type: 'test'
+  ...
+# Subtest: live: isolation ÔÇö parcelproof_owner cannot connect to the n8n database
+ok 26 - live: isolation ÔÇö parcelproof_owner cannot connect to the n8n database
+  ---
+  duration_ms: 214.9233
+  type: 'test'
+  ...
+# Subtest: live: parcelproof_app cannot create a table
+ok 27 - live: parcelproof_app cannot create a table
+  ---
+  duration_ms: 207.1039
+  type: 'test'
+  ...
+# Subtest: live: parcelproof_migrator cannot create a table without acting as the owner
+ok 28 - live: parcelproof_migrator cannot create a table without acting as the owner
+  ---
+  duration_ms: 214.8586
+  type: 'test'
+  ...
+# Subtest: live: the migrator may act as the owner but does not inherit owner privileges
+ok 29 - live: the migrator may act as the owner but does not inherit owner privileges
+  ---
+  duration_ms: 154.5675
+  type: 'test'
+  ...
+# Subtest: live: a representative audit table created through the migrator is owned by parcelproof_owner
+ok 30 - live: a representative audit table created through the migrator is owned by parcelproof_owner
+  ---
+  duration_ms: 264.4807
+  type: 'test'
+  ...
+# Subtest: live: parcelproof_app can SELECT, INSERT and UPDATE the audit fixture (positive)
+ok 31 - live: parcelproof_app can SELECT, INSERT and UPDATE the audit fixture (positive)
+  ---
+  duration_ms: 570.9074
+  type: 'test'
+  ...
+# Subtest: live: parcelproof_app cannot DELETE from the audit fixture (negative, table exists)
+ok 32 - live: parcelproof_app cannot DELETE from the audit fixture (negative, table exists)
+  ---
+  duration_ms: 370.8253
+  type: 'test'
+  ...
+# Subtest: live: parcelproof_app cannot ALTER or DROP the audit fixture (negative)
+ok 33 - live: parcelproof_app cannot ALTER or DROP the audit fixture (negative)
+  ---
+  duration_ms: 370.1965
+  type: 'test'
+  ...
+# Subtest: live: parcelproof_maint can read the fixture but not delete from it
+ok 34 - live: parcelproof_maint can read the fixture but not delete from it
+  ---
+  duration_ms: 375.3782
+  type: 'test'
+  ...
+# Subtest: live: re-running the init scripts is idempotent
+ok 35 - live: re-running the init scripts is idempotent
+  ---
+  duration_ms: 706.8575
+  type: 'test'
+  ...
+# Subtest: live: restarting the container preserves roles, databases and data
+ok 36 - live: restarting the container preserves roles, databases and data
+  ---
+  duration_ms: 7264.2429
+  type: 'test'
+  ...
+# Subtest: live: data is on the parcelproof_pgdata named volume and no host port is published
+ok 37 - live: data is on the parcelproof_pgdata named volume and no host port is published
+  ---
+  duration_ms: 100.5938
+  type: 'test'
+  ...
+# Subtest: live: the database is only on the internal network
+ok 38 - live: the database is only on the internal network
+  ---
+  duration_ms: 98.3328
+  type: 'test'
+  ...
+# Subtest: storage policy: the bands are the product owner decision
+ok 39 - storage policy: the bands are the product owner decision
+  ---
+  duration_ms: 2.5317
+  type: 'test'
+  ...
+# Subtest: storage policy: B02 needs 15 GiB and B07 keeps the 20 GiB requirement
+ok 40 - storage policy: B02 needs 15 GiB and B07 keeps the 20 GiB requirement
+  ---
+  duration_ms: 0.2822
+  type: 'test'
+  ...
+# Subtest: storage policy: below 10 GiB is a hard failure for every batch
+ok 41 - storage policy: below 10 GiB is a hard failure for every batch
+  ---
+  duration_ms: 0.4951
+  type: 'test'
+  ...
+# Subtest: storage policy: 10 to below 15 GiB is insufficient for B02
+ok 42 - storage policy: 10 to below 15 GiB is insufficient for B02
+  ---
+  duration_ms: 0.3156
+  type: 'test'
+  ...
+# Subtest: storage policy: 15 to below 20 GiB permits B02 with monitoring
+ok 43 - storage policy: 15 to below 20 GiB permits B02 with monitoring
+  ---
+  duration_ms: 0.3918
+  type: 'test'
+  ...
+# Subtest: storage policy: 20 GiB or above is preferred for both batches
+ok 44 - storage policy: 20 GiB or above is preferred for both batches
+  ---
+  duration_ms: 0.3105
+  type: 'test'
+  ...
+# Subtest: storage policy: band edges are exact
+ok 45 - storage policy: band edges are exact
+  ---
+  duration_ms: 0.2611
+  type: 'test'
+  ...
+# Subtest: storage policy: an unknown reading blocks every batch
+ok 46 - storage policy: an unknown reading blocks every batch
+  ---
+  duration_ms: 0.2126
+  type: 'test'
+  ...
+# Subtest: storage policy: the advisory target stays visible alongside the batch gate
+ok 47 - storage policy: the advisory target stays visible alongside the batch gate
+  ---
+  duration_ms: 0.4987
+  type: 'test'
+  ...
+# Subtest: storage policy: the current stage floor for up is 15 GiB
+ok 48 - storage policy: the current stage floor for up is 15 GiB
+  ---
+  duration_ms: 0.4614
+  type: 'test'
+  ...
+# Subtest: storage policy: stateForBatch applies the same rules directly
+ok 49 - storage policy: stateForBatch applies the same rules directly
+  ---
+  duration_ms: 0.2273
+  type: 'test'
+  ...
+1..49
+# tests 49
+# suites 0
+# pass 49
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 13769.8071

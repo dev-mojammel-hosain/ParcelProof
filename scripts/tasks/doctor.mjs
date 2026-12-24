@@ -5,21 +5,25 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evaluateDoctor, renderJson, renderText } from '../lib/doctor-core.mjs';
+import { probeDatabase } from '../lib/db-probe.mjs';
 import { collectSnapshot } from '../lib/probe.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, '..', '..');
 
-export const USAGE = 'Usage: node scripts/task.mjs doctor [--json] [--out <file>]';
+export const USAGE = 'Usage: node scripts/task.mjs doctor [--json] [--db] [--out <file>]';
 
 export async function run(argv = []) {
   let asJson = false;
   let outPath = null;
+  let withDb = false;
 
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
     if (arg === '--json') {
       asJson = true;
+    } else if (arg === '--db') {
+      withDb = true;
     } else if (arg === '--out') {
       const next = argv[index + 1];
       if (!next || next.startsWith('--')) {
@@ -40,6 +44,7 @@ export async function run(argv = []) {
   }
 
   const { snapshot, secretValues } = await collectSnapshot({ repoRoot: REPO_ROOT });
+  if (withDb) snapshot.database = probeDatabase();
   const { report, exitCode } = evaluateDoctor(snapshot);
   const jsonText = renderJson(report, secretValues);
 

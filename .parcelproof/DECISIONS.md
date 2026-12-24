@@ -421,3 +421,121 @@ Format: **Context → Decision → Consequences → Revisit when**.
   interface.
 - **Revisit:** If a future environment forbids even a momentary bind, swap the
   probe for an OS socket-table read behind the same interface.
+
+## D-030 · Stage-specific storage readiness policy (product owner decision)
+
+- **Status:** Accepted (2026-12-24, product owner)
+- **Context:** BLK-001 blocked B02 because the single 20 GiB gate could not be
+  met: the verified Docker drive `C:` had 17.45 GiB free (18.77 GiB at the B02
+  session start). Yet the whole pinned image set is only **0.77 GiB** compressed
+  (postgres 0.16, n8n 0.29, runners 0.18, caddy 0.02, python 0.04, node 0.08),
+  so a 20 GiB gate was blocking a step that needs under 1 GiB. A flat threshold
+  is also wrong in the other direction: the later image-heavy batches (B07)
+  genuinely need the larger margin.
+- **Decision (product owner):** adopt a **stage-specific** storage policy.
+
+  | Free space on the verified Docker drive | Outcome |
+  |---|---|
+  | below **10 GiB** | hard failure — `doctor` exits 1, no batch may start |
+  | **10 to < 15 GiB** | insufficient for B02 |
+  | **15 to < 20 GiB** | **B02 permitted with monitoring** |
+  | **20 GiB or above** | preferred readiness |
+
+  - The existing **20 GiB requirement is retained for B07**.
+  - Storage is reassessed **before each subsequent image-heavy batch**.
+  - BLK-001 is cleared **specifically for B02** once the verified Docker drive
+    has at least 15 GiB free.
+- **Implementation:**
+  - `scripts/lib/storage-policy.mjs` holds the bands and the per-batch gates as
+    data, so the policy is one reviewable table.
+  - The doctor keeps its existing `storage.status` unchanged (still `warn` below
+    20 GiB, still `fail` below 10 GiB) and gains a **separate** `readiness`
+    section with the per-batch evaluation. The global 20 GiB advisory target
+    stays visible in both text and JSON. Report `schemaVersion` becomes 2.
+  - `up` refuses to start below the current stage minimum (15 GiB for B02).
+- **Rationale:** the gate should be proportional to what the batch actually
+  consumes, and the advisory margin should stay visible without being the thing
+  that stops a 0.77 GiB step. Nothing about the 20 GiB preference is weakened
+  for B07.
+- **Consequences:** the doctor's storage warning is **not** falsified — at
+  17.45–18.77 GiB it still reports `warn` against the 20 GiB advisory and now
+  reports `permitted-with-monitoring` for B02 and `insufficient` for B07.
+  BLK-001 moves to the resolved table for B02 only; a watch item tracks the
+  20 GiB requirement for B07.
+- **Revisit:** at B07 (re-measure against 20 GiB), or immediately if free space
+  on `C:` falls below 15 GiB during B02 (infrastructure expansion stops).
+
+## D-031 · Doctor report schema v2: separate readiness and optional live-database section
+
+- **Status:** Accepted (B02)
+- **Context:** D-030 required a batch-readiness evaluation that does not alter the
+  existing global storage warning, and the B02 plan requires `npm run doctor -- --db`.
+- **Decision:**
+  - `schemaVersion` **2**.
+  - A new top-level `readiness` section holds the per-batch gates
+    (`{ advisoryTargetGiB, hardFailBelowGiB, globalStatus, batches[] }`).
+    `storage.status` is unchanged: still `warn` below 20 GiB and `fail` below 10.
+  - `--db` adds an optional `database` section and four checks
+    (`db:container`, `db:databases`, `db:roles`, `db:schema`). Without `--db` the
+    report shape is byte-for-byte what it was in v1 apart from `readiness`.
+  - The readiness evaluation lives in `scripts/lib/storage-policy.mjs` as a table.
+- **Consequences:** two B01 tests were updated for the new schema version and key
+  order; the doctor still exits 0 on this host with the storage warning visible.
+  A future change to the report shape must bump `schemaVersion` again.
+- **Revisit:** when a second batch gate needs a different kind of evidence.
+
+## D-032 · Identity and grant model refined in B02
+
+- **Status:** Accepted (B02) — refines D-012
+- **Context:** D-012 named the five identities but not the exact grant mechanics.
+  Two traps were found while testing: a role that inherits ownership can create
+  objects it owns itself (bypassing default privileges), and a blanket DELETE
+  grant would let the runtime role erase audit rows.
+- **Decision:**
+  - `parcelproof_migrator` is a member of `parcelproof_owner` **`WITH INHERIT
+    FALSE`** (PostgreSQL 16+ per-membership option, which overrides the role
+    attribute) plus `ALTER ROLE … NOINHERIT`. It must `SET ROLE parcelproof_owner`
+    to create anything, so every object is owned by `parcelproof_owner` and the
+    default privileges always apply.
+  - `parcelproof_app` gets **SELECT, INSERT, UPDATE only** — no DELETE anywhere,
+    no DDL. This is stronger than D-012's "no DELETE on audit/source events/receipts".
+  - `parcelproof_maint` is read-only by default; B24 grants DELETE explicitly on
+    the purgeable tables.
+  - `PUBLIC` loses CONNECT on both databases; `n8n` is reachable only by its owner.
+- **Consequences:** a plain migrator session is denied DDL (verified). B04 must run
+  Alembic with `SET ROLE parcelproof_owner`. The app role can never delete.
+- **Revisit:** if a runtime path genuinely needs DELETE, grant it on one table.
+
+## D-033 · `up` / `down` / `init-env` safety contract
+
+- **Status:** Accepted (B02)
+- **Context:** the batch must offer safe, project-scoped lifecycle commands and
+  local secret generation without putting secrets in the repository.
+- **Decision:**
+  - `up` refuses to run unless (a) the compose project resolves to `parcelproof`
+    (declared `name:` and `COMPOSE_PROJECT_NAME` both checked), (b) the env file
+    exists and all 15 secrets are non-placeholder, (c) free space meets the
+    current stage floor (15 GiB for B02). `--dry-run` prints the exact command and
+    executes nothing.
+  - `down` never accepts `-v` / `--volumes`; `assertNoVolumeRemoval` throws if one
+    is passed.
+  - `init-env` writes `.env` with 15 random 32-byte base64url secrets, refuses to
+    overwrite an existing file, and never prints a value.
+  - The flag is `--env-path`, **not** `--env-file`: Node 24 consumes `--env-file`
+    anywhere in argv before the script sees it.
+- **Consequences:** `up` exits 2 on a guard failure and 1 on a failed check; the
+  exit-code vocabulary from D-026 still holds.
+- **Revisit:** when the stage floor moves to 20 GiB at B07.
+
+## D-034 · postgres:18 mounts the volume at `/var/lib/postgresql`
+
+- **Status:** Accepted (B02)
+- **Context:** the `postgres:18.7` image sets `PGDATA=/var/lib/postgresql/18/docker`
+  and declares `VOLUME /var/lib/postgresql`. The usual `…/data` mount would leave
+  the real data directory outside the named volume.
+- **Decision:** mount `parcelproof_pgdata` at `/var/lib/postgresql` and assert that
+  destination in the live tests.
+- **Consequences:** data survives `docker restart` (verified) and would survive
+  container recreation. A future major upgrade must follow the image's own
+  `pg_upgrade` guidance.
+- **Revisit:** at the next PostgreSQL major version.

@@ -5,6 +5,77 @@ new entry if something was wrong.
 
 ---
 
+## S-004 · 2026-12-24 · Batch B02 — Compose topology, PostgreSQL 18.7, five identities
+
+**Operator:** Cline · **Batch:** B02 (W01) · **Result:** **PASS** (evidence E-003)
+
+### Product owner decision applied
+
+D-030 (stage-specific storage policy) recorded: <10 GiB hard failure, 10–<15
+insufficient for B02, **15–<20 B02 permitted with monitoring**, ≥20 preferred,
+B07 keeps 20 GiB. BLK-001 cleared **for B02 only**; WCH-006 tracks the B07 gate,
+WCH-007 the 15 GiB mid-batch floor.
+
+### Pre-flight
+
+`npm run doctor` **0** · `doctor --json` **0** (C: 18.77 GiB, `warn`) ·
+`npm run test:b01` **0**. Docker 29.10.2, Compose 5.8.1.
+
+### What was built
+
+- `infra/compose/compose.yaml` — project `parcelproof`, `parcelproof_internal`
+  (`internal: true`), `parcelproof_pgdata`, `postgres:18.7@sha256:5bf055c7…`,
+  no host port, 1536 MB limit, `pg_isready` healthcheck.
+- `infra/postgres/init/01-roles.sql` + `02-databases.sql` — five identities,
+  two databases, least-privilege defaults, idempotent.
+- `scripts/lib/storage-policy.mjs`, `compose.mjs`, `db-probe.mjs`;
+  `scripts/tasks/up.mjs`, `down.mjs`, `init-env.mjs`.
+- Doctor `schemaVersion 2` with a separate `readiness` section and `--db`.
+- `tests/b02/` — 49 checks.
+
+### Defects found and fixed during the batch
+
+1. **`--env-file` is consumed by Node 24** anywhere in argv, so the task flag
+   became `--env-path` (D-033).
+2. **Migrator inherited owner rights.** `GRANT … TO migrator` on PostgreSQL 16+
+   stores `inherit_option=true`, which overrides `ALTER ROLE … NOINHERIT`; a
+   plain migrator session could create objects it owned, bypassing default
+   privileges. Fixed with `WITH INHERIT FALSE` (D-032) and a regression test.
+3. **postgres:18 volume path** is `/var/lib/postgresql`, not `…/data` (D-034).
+4. **`up` health poll** appended `ps` to the `up -d` argv; fixed.
+5. **Loopback is trusted** in the image's `pg_hba.conf`, so password tests
+   connect over the container IP instead.
+
+### Verification
+
+| Command | Exit | Result |
+|---|---|---|
+| `npm run --silent init-env` | 0 | `.env` with 15 secrets, values not printed |
+| `npm run --silent up -- --dry-run` | 0 | project-scoped command, nothing executed |
+| `npm run --silent up` | 0 | `parcelproof-db` running and healthy |
+| `npm run --silent doctor -- --db` | 0 | 15 pass, 1 warn, 0 fail, 1 info |
+| `node --test "tests/b01/*.test.mjs"` | 0 | 45/45 |
+| `node --test "tests/b02/*.test.mjs"` | 0 | 49/49 |
+
+Storage 18.77 → **18.73 GiB** (above the 15 GiB floor). FlowForge untouched:
+5 containers, 3 volumes, 2 networks unchanged; only `postgres:18.7` pulled.
+
+### Carry-forward
+
+Re-run the permission assertions against the real `audit`, `source_events` and
+`receipts` tables in **B04** — B02 used the representative `app.b02_probe_audit`.
+
+### Not done, by instruction
+
+No B03, no n8n workflow, no prune, no Docker storage relocation, no change to
+FlowForge or the frozen specifications, no remote push.
+
+### Next session
+
+**B03 — API skeleton, health, error envelope, OpenAPI export.**
+
+---
+
 ## S-003 · 2026-12-24 · B02 pre-flight — BLK-001 verification (B02 NOT started)
 
 **Operator:** Cline · **Mode:** read-only verification, then stop

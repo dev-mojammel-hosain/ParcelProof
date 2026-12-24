@@ -108,6 +108,7 @@ test('doctor core: top-level JSON keys keep their contract order', () => {
     'tools',
     'ports',
     'storage',
+    'readiness',
     'docker',
     'wsl',
     'env',

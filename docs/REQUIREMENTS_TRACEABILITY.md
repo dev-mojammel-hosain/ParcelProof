@@ -139,6 +139,7 @@ Findings are defined in `docs/ARCHITECTURE_REVIEW.md`; decisions in
 | D02–D05 delivered | **None** — all PENDING |
 | D01 delivered | **PASS** — baseline committed (E-001) |
 | W01 enabler B01 (task runner, `doctor`) | **PASS** — E-002; closes no requirement |
+| W01 enabler B02 (Compose, PostgreSQL 18.7, five identities) | **PASS** — E-003; closes no requirement; real `audit`/`source_events`/`receipts` permission checks carried to B04 |
 | Any test skipped or waived | **No** — a skipped test is unverified (TDD §11) |
 
 When a batch passes, update the relevant row here, add the evidence reference

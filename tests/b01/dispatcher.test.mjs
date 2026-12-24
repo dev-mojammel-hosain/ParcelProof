@@ -42,8 +42,6 @@ test('dispatcher: an unknown task exits 2 and names the task', () => {
 });
 
 const DEFERRED = [
-  ['up', 'B02'],
-  ['down', 'B02'],
   ['check', 'B03'],
   ['migrate', 'B04'],
   ['seed', 'B05'],

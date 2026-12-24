@@ -11,7 +11,7 @@ Legend: `PENDING` · `IN_PROGRESS` · `BLOCKED` · `PASS` · `FAIL`
 |---|---|---|---|---|---|
 | B00 | Project initialization and readiness audit | P01 | — | **PASS** | E-001 |
 | B01 | Task runner, `doctor`, repository skeleton | W01 | — | **PASS** | E-002 |
-| B02 | Compose topology, PostgreSQL 18.7, five identities | W01 | — | PENDING | — |
+| B02 | Compose topology, PostgreSQL 18.7, five identities | W01 | — | **PASS** | E-003 |
 | B03 | API skeleton, health, error envelope, OpenAPI export | W01 | — | PENDING | — |
 | B04 | Data model, migrations, invariants and indexes | W01 | — | PENDING | — |
 | B05 | Sessions, roles, CSRF, seeded identities, service scopes | W01 | part of T17 | PENDING | — |
@@ -91,6 +91,49 @@ Legend: `PENDING` · `IN_PROGRESS` · `BLOCKED` · `PASS` · `FAIL`
 - **Not done, by instruction:** no dependency install, no image pull, no
   container start, no n8n workflow, no change to FlowForge or the frozen specs.
 - **Result:** PASS — all five B01 acceptance criteria verified with recorded output.
+
+### E-003 · B02 — Compose topology, PostgreSQL 18.7 and five identities
+
+- **Date:** 2026-12-24
+- **Revision:** B02 commit on `main` (see `git log --oneline`)
+- **Pre-flight:** `npm run doctor` **0** · `doctor --json` **0** (`C:` 18.77 GiB, `warn`) ·
+  `npm run test:b01` **0** · Docker 29.10.2 · Compose 5.8.1
+- **Image:** `postgres:18.7@sha256:5bf055c7…` re-verified against Docker Hub, pulled
+  by digest (**exit 0**), `PGDATA=/var/lib/postgresql/18/docker`,
+  `VOLUME /var/lib/postgresql`.
+- **Topology:** project `parcelproof`; container `parcelproof-db`; network
+  `parcelproof_internal` (`internal: true`); volume `parcelproof_pgdata` at
+  `/var/lib/postgresql`; **no published host port**; memory limit 1536 MB;
+  healthcheck `pg_isready`.
+- **Identities:** `parcelproof_owner`, `parcelproof_migrator`, `parcelproof_app`,
+  `parcelproof_maint`, `n8n_owner` — all NOSUPERUSER, NOCREATEDB, NOCREATEROLE,
+  login only. Migrator holds owner membership `WITH INHERIT FALSE` (set, not inherited).
+- **Databases:** `parcelproof` (owner `parcelproof_owner`, UTF8), `n8n`
+  (owner `n8n_owner`, UTF8); `PUBLIC` has no CONNECT on either.
+- **Permissions verified (positive and negative):** app can SELECT/INSERT/UPDATE
+  the fixture, cannot DELETE/ALTER/DROP/CREATE; maint can SELECT, cannot DELETE;
+  migrator cannot CREATE without `SET ROLE`, can create as owner; cross-database
+  connections denied in all three directions; wrong password rejected.
+- **Fixture caveat:** denial tests use representative table `app.b02_probe_audit`
+  created by the real migrator in the real `app` schema. **Re-verify the same
+  assertions against the real `audit`, `source_events` and `receipts` tables in B04.**
+- **Repeatability:** first `up` initialised an empty volume; re-running both init
+  scripts exited 0 with unchanged role state; `docker restart` preserved rows and
+  roles. The volume was not deleted (prohibited).
+- **Isolation:** 5 FlowForge containers, 3 volumes and 2 networks untouched; only
+  `postgres:18.7` pulled.
+- **Storage:** 18.77 GiB at session start → **18.73 GiB** after `up` (above the
+  15 GiB floor).
+- **Tests:** `tests/b01` **45/45**, `tests/b02` **49/49**, both exit **0**, 0 skipped.
+- **Files created:** `infra/compose/compose.yaml`, `infra/postgres/init/01-roles.sql`,
+  `02-databases.sql`, `scripts/lib/{compose,storage-policy,db-probe}.mjs`,
+  `scripts/tasks/{up,down,init-env}.mjs`,
+  `tests/b02/{storage-policy,init-env,compose-guard,doctor-db,live-db}.test.mjs`,
+  `tests/b02/helpers/db.mjs`,
+  `evidence/runs/2026-12-24-b02-{evidence.md,doctor-after.json,doctor-db.json,tests-b01.tap,tests-b02.tap}`.
+- **Not done, by instruction:** no B03, no n8n workflow, no prune, no relocation,
+  no change to FlowForge or the frozen specs, no remote push.
+- **Result:** PASS.
 
 ## Failed attempts
 

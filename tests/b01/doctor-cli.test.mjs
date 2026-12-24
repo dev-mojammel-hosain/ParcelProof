@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { readEnvFile } from '../../scripts/lib/env-file.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const TASK = path.join(ROOT, 'scripts', 'task.mjs');
@@ -27,7 +28,7 @@ test('doctor CLI: --json exits 0 and emits parseable JSON', () => {
   const { status, stdout, stderr } = run(['--json']);
   assert.equal(status, 0, `stderr: ${stderr}`);
   const report = JSON.parse(stdout);
-  assert.equal(report.schemaVersion, 1);
+  assert.equal(report.schemaVersion, 2);
   assert.equal(report.batch, 'B01');
   assert.equal(report.exitCode, 0);
   assert.ok(Array.isArray(report.checks));
@@ -62,8 +63,20 @@ test('doctor CLI: presence flags are reported without the value', () => {
   const entry = report.env.secrets.find((s) => s.name === 'PARCELPROOF_APP_PASSWORD');
   assert.ok(entry, 'the injected key must be listed');
   assert.equal(entry.present, true);
-  assert.equal(entry.source, 'process-env');
+  // A local .env takes precedence over the process environment, so either
+  // source is correct depending on whether the operator has run `init-env`.
+  assert.ok(
+    ['env-file', 'process-env'].includes(entry.source),
+    `unexpected source: ${entry.source}`,
+  );
   assert.equal(JSON.stringify(report).includes(MARKER), false);
+
+  // Whatever the effective secret is, it must not appear in the output.
+  const envFile = readEnvFile(path.join(ROOT, '.env'));
+  const effective = envFile?.get('PARCELPROOF_APP_PASSWORD');
+  if (effective && effective.length >= 8) {
+    assert.equal(stdout.includes(effective), false, 'the .env secret leaked into JSON output');
+  }
 });
 
 test('doctor CLI: --out writes the same redacted JSON to disk', () => {

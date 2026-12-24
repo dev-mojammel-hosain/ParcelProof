@@ -236,4 +236,16 @@ EngineTypeWindows, InferenceCanUseGPUVariant, LastContainerdSnapshotterEnable,
 LicenseTermsVersion, SettingsVersion` — no data-folder key, so relocation is a
 Docker Desktop UI action, not a file edit.
 
+### After B02
+
+| Measurement | Value |
+|---|---|
+| Free on `C:` after pulling `postgres:18.7` and starting the stack | **18.73 GiB** |
+| Image pulled | `postgres:18.7` by digest, 676 MB local (no tag) |
+| Volume | `parcelproof_pgdata` → `/var/lib/postgresql` (D-034) |
+| Network | `parcelproof_internal` (`internal: true`); `parcelproof_edge` declared, created at B06 |
+| Storage delta for B02 | 18.77 → 18.73 GiB (0.04 GiB) |
+
+Still above the 15 GiB B02 floor; below the 20 GiB B07 requirement (WCH-006).
+
 

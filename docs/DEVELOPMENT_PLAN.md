@@ -126,7 +126,7 @@ Milestones from SOW §3: **M1** = B14; **M2** = B21; **M3** = B29; **M4** = B30.
 
 ## Batch B02 · Compose topology, PostgreSQL 18.7 and five identities
 
-- **WP:** W01 · **Tests:** — · **Status:** PENDING (blocked by BLK-001 — verified 2026-12-24: Docker VHDX on `C:`, 17.45 GiB free, 2.55 GiB short of the 20 GiB gate)
+- **WP:** W01 · **Tests:** — · **Status:** **PASS** (evidence E-003, 2026-12-24; BLK-001 cleared for B02 under D-030)
 - **Objective:** an isolated, pinned database with least-privilege roles.
 - **Depends on:** B01; BLK-001 cleared.
 - **Spec:** SAD §2; TDD §3; D-003, D-009, D-012.
