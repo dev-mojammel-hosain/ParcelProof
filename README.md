@@ -1,0 +1,130 @@
+# ParcelProof
+
+**A local-first cash-on-delivery dispute desk for a single fictional merchant.**
+
+ParcelProof helps a merchant operations analyst answer one question about one
+parcel: *what was collected, what was due, what did the courier report, and
+which record would change the conclusion?* When new evidence arrives while a
+review is open, the desk withdraws the outdated request before it can be
+approved.
+
+The specification set in this repository calls the same product
+**Courier Dispute Desk**. Both names refer to this project.
+
+> **Status: Phase P01 complete — baseline documents only.**
+> No application code, database, workflow, model or container exists yet.
+> The implementation is planned in `docs/DEVELOPMENT_PLAN.md`.
+
+---
+
+## What exists today
+
+| Path | Purpose |
+|---|---|
+| `ParcelProof-PRD.md` | Product requirements — behaviour, roles, screens, measures |
+| `ParcelProof-SAD.md` | Software architecture — boundaries, trust, guarantees |
+| `ParcelProof-TDD.md` | Technical design — schemas, contracts, workflows, tests |
+| `ParcelProof-SOW.md` | Statement of work — deliverables, work packages, acceptance |
+| `ParcelProof-Specifications.pdf` | Frozen PDF copy of the four documents |
+| `ParcelProof-v1.0.zip` | Frozen archive of the same four documents (duplicate) |
+| `AGENTS.md` | Working agreement, conventions and hard rules for contributors |
+| `docs/ENVIRONMENT_AUDIT.md` | What the host actually has, and what it lacks |
+| `docs/ARCHITECTURE_REVIEW.md` | Findings, contradictions, risks and version proposals |
+| `docs/DEVELOPMENT_PLAN.md` | 31 dependency-ordered development batches |
+| `docs/REQUIREMENTS_TRACEABILITY.md` | R01–R12 → T01–T18 → W01–W08 → batches |
+| `.parcelproof/` | Project state, ledger, decisions, blockers, session log |
+
+The four specification documents, the PDF and the zip are **frozen baseline
+D01** and are never edited.
+
+## The reference case
+
+| Item | Value |
+|---|---|
+| Case / order / parcel | `C-1042` / `O-1042` / `P-1042` |
+| Buyer | `B-40` |
+| Currency | BDT, stored as integer minor units (৳1 = 100) |
+| Order total | ৳1,500 (`150000`) |
+| Claimed and collected | ৳900 (`90000`), partial delivery approved |
+| Net fee agreement | ৳70 (`7000`) → expected payout ৳830 (`83000`) |
+| Provisional statement | ৳730 (`73000`) → waiting, no inquiry |
+| Finalised statement v2 | ৳730 → **Review**, shortfall ৳100 (`10000`) |
+| Correction v3 | ৳830 → **Matched**; earlier draft withdrawn; stale approval denied |
+| Separate-invoicing variant | Fee invoiced separately → expected ৳900, shortfall ৳170 |
+
+## What the system will be
+
+```
+Browser ──▶ gateway + React desk (loopback :8443, local TLS)
+                │
+                ▼
+           FastAPI case service ──▶ PostgreSQL (app DB + n8n DB)
+                │                        ▲
+                ├──▶ local inference      │  sandbox receipt ledger
+                └──▶ n8n workflows ───────┘  (WF01–WF06, private network)
+```
+
+- **FastAPI** owns identity, validation, the case record, monetary rules and
+  audit. It is the only application write path.
+- **PostgreSQL** holds durable state, jobs, receipts and the immutable audit.
+- **n8n Community Edition** orchestrates intake, reconciliation, message
+  triage, simulated dispatch, recovery sweeps and failure reporting.
+- **A local classifier** proposes an intent and extracted claims. It never
+  establishes identity, fee, payout or authority.
+- **A sandbox receipt ledger** records simulated inquiries only. There is no
+  payment authority and no real courier connection.
+
+## Isolation
+
+ParcelProof runs as its own Docker Compose project with its own networks,
+volumes, databases, roles and secrets. It never shares a network, volume,
+database or port with FlowForge or any other project on this host.
+
+| Resource | ParcelProof | Reserved by another local project |
+|---|---|---|
+| Compose project | `parcelproof` | `flowforge` |
+| Networks | `parcelproof_edge`, `parcelproof_internal` | `flowforge-loopback`, `flowforge_default` |
+| Volumes | `parcelproof_pgdata`, `parcelproof_n8ndata`, `parcelproof_n8nstorage` | `supabase_*_FlowForge` |
+| Host ports | 8443, 5678 (loopback) | 54321, 54322, 54324 |
+| Databases | `parcelproof`, `n8n` (inside ParcelProof's own PostgreSQL) | Supabase `postgres` |
+
+## Roadmap
+
+| Stage | Work packages | Deliverable | Status |
+|---|---|---|---|
+| Baseline | D01 | Specifications, P01 audit and plan | **Complete** |
+| Slice | W01–W03 | Import, verified delivery, deterministic calculation, correction invalidation | Pending |
+| Language and desk | W04–W05 | Local classifier, queue, case detail, review path, roles | Pending |
+| Reliability | W06 | Workflows WF04–WF06, receipts, recovery, exports | Pending |
+| Verification | W07 | Concurrency, performance, ML, security, outage suites | Pending |
+| Handover | W08 | Clean install, restore rehearsal, walkthrough, evidence index | Pending |
+
+## Getting started (after B01)
+
+```powershell
+node scripts/task.mjs doctor     # environment report, prints no secrets
+node scripts/task.mjs up         # start the sandbox stack
+node scripts/task.mjs migrate    # apply database migrations
+node scripts/task.mjs seed       # load the fictional merchant and demo identities
+node scripts/task.mjs check      # lint, typecheck and run tests
+```
+
+These commands are created by batch **B01** and **B02** in
+`docs/DEVELOPMENT_PLAN.md`. They do not exist yet.
+
+## Documentation map
+
+- Start here: `AGENTS.md` → `.parcelproof/PROJECT_STATE.md`
+- Why the design is what it is: `docs/ARCHITECTURE_REVIEW.md` and
+  `.parcelproof/DECISIONS.md`
+- What is blocked: `.parcelproof/BLOCKERS.md`
+- What to build next: `docs/DEVELOPMENT_PLAN.md`
+- How requirements map to tests: `docs/REQUIREMENTS_TRACEABILITY.md`
+- What the machine can do: `docs/ENVIRONMENT_AUDIT.md`
+
+## Boundaries
+
+No real transfers, refunds, bank connections, courier messages, live inbox
+credentials, customer scoring, legal decisions, public signup or billing.
+Multi-courier workflows, production hosting and voice notes need a separate
+scope decision. The demo uses invented records only.

@@ -1,0 +1,80 @@
+# ---------------------------------------------------------------------------
+# ParcelProof — local-first sandbox repository
+# Never commit secrets, generated evidence or tool caches.
+# ---------------------------------------------------------------------------
+
+# --- Secrets and local configuration ---------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+infra/secrets/
+
+# --- Node / TypeScript ------------------------------------------------------
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+.eslintcache
+playwright-report/
+test-results/
+blob-report/
+.playwright/
+
+# --- Python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# --- Local inference artifacts ---------------------------------------------
+# Model binaries are reproducible from the dataset manifest + training config.
+ml/artifacts/
+*.joblib
+*.pkl
+*.onnx
+
+# --- Local data, backups and runtime state ---------------------------------
+data/
+backups/
+*.dump
+*.sql.gz
+*.bak
+var/
+
+# --- Evidence and reports ---------------------------------------------------
+# Small, reproducible evidence files are committed and referenced from the
+# ledger. Scratch output, raw logs and large captures are not.
+evidence/tmp/
+evidence/**/raw/
+*.log
+
+# --- n8n exports that may contain bindings or pinned data -------------------
+# Sanitized exports are committed; local working copies are not.
+automation/n8n/local/
+automation/n8n/*.local.json
+
+# --- Editors and OS ---------------------------------------------------------
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
