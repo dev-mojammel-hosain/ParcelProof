@@ -5,6 +5,69 @@ new entry if something was wrong.
 
 ---
 
+## S-003 · 2026-12-24 · B02 pre-flight — BLK-001 verification (B02 NOT started)
+
+**Operator:** Cline · **Mode:** read-only verification, then stop
+**Batch:** B02 requested · **Result:** **BLOCKED** — BLK-001 still open
+
+### What was asked
+
+Verify the real Docker Desktop storage drive (not `SystemDrive` by assumption),
+confirm ≥ 20 GiB free, and only then execute B02.
+
+### What was verified
+
+- Docker storage drive is **`C:`**, confirmed three ways: WSL registry
+  `BasePath` for `docker-desktop` (`\\?\C:\…\Docker\wsl\main`),
+  `%LOCALAPPDATA%\Docker\wsl\disk\docker_data.vhdx` (10.76 GiB) plus
+  `wsl\main\ext4.vhdx` (0.09 GiB), and `docker system df` (images 7.731 GB,
+  containers 1.2 MB, volumes 177.1 MB). D-028 is now **Accepted**.
+- **`C:` has 17.45 GiB free — 2.55 GiB short of the 20 GiB gate.**
+- `D:` has 751.64 GiB free; `E:` 27.12 GiB.
+- Pinned image set needs **0.77 GiB** compressed in total (postgres 0.16, n8n
+  0.29, runners 0.18, caddy 0.02, python 0.04, node 0.08).
+- `postgres:18.7` still resolves to `sha256:5bf055c7…`, matching the P01 pin.
+- `%APPDATA%\Docker\settings-store.json` has no data-folder key, so relocation
+  is a Docker Desktop UI action.
+
+### Commands and exit codes
+
+| Command | Exit | Result |
+|---|---|---|
+| `npm run doctor` | **0** | 10 pass, 2 warn, 0 fail, 1 info |
+| `npm run --silent doctor -- --json` | **0** | `storage.drive=C:`, `freeGiB=17.45`, `status=warn` |
+| `npm run --silent doctor -- --json --out evidence/runs/2026-12-24-blk001-doctor.json` | **0** | evidence written |
+| `npm run test:b01` | **0** | 47 tests, 47 pass, 0 skipped |
+| `docker system df`, `docker images`, `docker info` | 0 | read-only inventory |
+
+### Why B02 did not start
+
+The gate is explicit: ≥ 20 GiB free on the Docker storage drive. The measured
+value is 17.45 GiB. B01's own failure rule (below 10 GiB) still passes, which is
+why `doctor` exits 0 with a warning. Per the session instruction, the batch
+stopped before any infrastructure change.
+
+**Nothing was created for B02:** no `infra/` directory, no Compose file, no
+image pulled, no container started, no database, no secrets, no `.env`. FlowForge
+untouched; no prune; no file deleted; no storage moved.
+
+### Files written
+
+- `evidence/runs/2026-12-24-blk001-verification.md`
+- `evidence/runs/2026-12-24-blk001-doctor.json`
+- Updated: `BLOCKERS.md` (BLK-001 measurement), `DECISIONS.md` (D-028 Accepted),
+  `ENVIRONMENT_AUDIT.md` §11, `PROJECT_STATE.md`, `SESSION_LOG.md`,
+  `docs/DEVELOPMENT_PLAN.md` (B02 note)
+
+### Next session
+
+Product owner clears BLK-001 by one of: (A) free ≥ 2.55 GiB on `C:` outside
+Docker; (B) move the Docker disk image to `D:` and set
+`PARCELPROOF_DOCKER_DRIVE=D:`; (C) record a decision lowering the gate. Then
+re-run `npm run doctor` and start **B02**.
+
+---
+
 ## S-002 · 2026-12-24 · Batch B01 — Task runner, `doctor`, repository skeleton
 
 **Operator:** Cline · **Mode:** implement one batch, read-only host inspection

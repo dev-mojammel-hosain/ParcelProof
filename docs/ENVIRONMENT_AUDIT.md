@@ -205,4 +205,35 @@ so the doctor attributes free space to `SystemDrive` (`C:`) unless
 `PARCELPROOF_DOCKER_DRIVE` is set (D-028). If the disk image is moved to `D:`,
 set that variable and re-measure.
 
+---
+
+## 11. Docker storage location — verified (2026-12-24)
+
+The drive was confirmed from three independent sources rather than assumed from
+`SystemDrive`. Full record: `evidence/runs/2026-12-24-blk001-verification.md`.
+
+| Source | Observation |
+|---|---|
+| WSL registry `HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss` | `docker-desktop :: \\?\C:\Users\jisan\AppData\Local\Docker\wsl\main` |
+| Files on disk | `%LOCALAPPDATA%\Docker\wsl\disk\docker_data.vhdx` **10.76 GiB** · `wsl\main\ext4.vhdx` **0.09 GiB** |
+| `docker info` / `docker system df` | root `/var/lib/docker` inside the VM; images 7.731 GB, containers 1.2 MB, volumes 177.1 MB |
+
+**Docker storage drive = `C:`** — confirmed, so D-028 is Accepted.
+
+| Drive | Free | Note |
+|---|---|---|
+| `C:` | **17.45 GiB** | 2.55 GiB short of the 20 GiB readiness gate (BLK-001 open) |
+| `D:` | 751.64 GiB | relocation candidate |
+| `E:` | 27.12 GiB | project files only |
+
+Pinned image set, compressed download from registry metadata: postgres 18.7
+0.16 GiB · n8n 3.7.6 0.29 GiB · runners 3.7.6 0.18 GiB · caddy 0.02 GiB ·
+python 3.13-slim 0.04 GiB · node 24-trixie-slim 0.08 GiB — **0.77 GiB total**.
+`postgres:18.7` still resolves to `sha256:5bf055c7…`, matching the P01 pin.
+
+`settings-store.json` exposes only `AutoStart, DisplayedOnboarding,
+EngineTypeWindows, InferenceCanUseGPUVariant, LastContainerdSnapshotterEnable,
+LicenseTermsVersion, SettingsVersion` — no data-folder key, so relocation is a
+Docker Desktop UI action, not a file edit.
+
 

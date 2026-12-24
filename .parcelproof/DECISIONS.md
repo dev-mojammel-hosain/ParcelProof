@@ -391,16 +391,23 @@ Format: **Context → Decision → Consequences → Revisit when**.
 
 ## D-028 · Docker drive is assumed to be the Windows system drive
 
-- **Status:** Proposed (B01) — confirm in B02
+- **Status:** Accepted (B01) — **confirmed 2026-12-24**
 - **Context:** The doctor must measure free space on the drive that holds the
   Docker disk image. `%APPDATA%\Docker\settings-store.json` exposes no
   data-folder or disk key on this host, so it cannot be read reliably.
 - **Decision:** Default to `SystemDrive` (`C:`) and allow
   `PARCELPROOF_DOCKER_DRIVE` to override it. The report prints the drive it
   measured so the assumption is visible in every run.
-- **Consequences:** The 17.45 GiB reading is attributed to `C:`, matching the
-  P01 audit. If the owner moves the disk image to `D:`, only the variable changes.
-- **Revisit:** At B02 when the storage shortfall (BLK-001) is resolved.
+- **Confirmation (2026-12-24, B02 blocker check):** the assumption is correct on
+  this host. `%LOCALAPPDATA%\Docker\wsl\disk\docker_data.vhdx` (10.76 GiB) and
+  `…\wsl\main\ext4.vhdx` (0.09 GiB) both sit on `C:`, and the WSL registry
+  `BasePath` for `docker-desktop` is `\\?\C:\…`. Evidence:
+  `evidence/runs/2026-12-24-blk001-verification.md`.
+- **Consequences:** The 17.45 GiB reading is attributed to `C:` with evidence
+  rather than by assumption. If the owner moves the disk image to `D:`, only the
+  variable changes.
+- **Revisit:** If the doctor is later taught to read the VHDX path directly, or
+  the disk image moves.
 
 ## D-029 · Port availability is probed with a momentary loopback bind
 
