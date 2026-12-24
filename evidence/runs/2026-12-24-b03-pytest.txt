@@ -1,0 +1,110 @@
+docker :  Container parcelproof-db Running 
+At line:1 char:142
++ ... )) }; $p = (docker compose -p parcelproof -f infra/compose/compose.ya ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container parcelproof-db Running :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container parcelproof-db Waiting 
+ Container parcelproof-db Healthy 
+ Container parcelproof-api-test-run-c166801172d9 Creating 
+ Container parcelproof-api-test-run-c166801172d9 Created 
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python
+rootdir: /app
+configfile: pyproject.toml
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 83 items
+
+tests/test_config.py::test_defaults_are_applied PASSED                   [  1%]
+tests/test_config.py::test_a_missing_required_setting_is_named_and_its_value_never_printed[API_SESSION_SECRET] PASSED [  2%]
+tests/test_config.py::test_a_missing_required_setting_is_named_and_its_value_never_printed[API_CSRF_SECRET] PASSED [  3%]
+tests/test_config.py::test_a_missing_required_setting_is_named_and_its_value_never_printed[PARCELPROOF_APP_PASSWORD] PASSED [  4%]
+tests/test_config.py::test_invalid_settings_are_rejected_without_echoing_the_value[API_SESSION_SECRET-too-short] PASSED [  6%]
+tests/test_config.py::test_invalid_settings_are_rejected_without_echoing_the_value[API_CSRF_SECRET-short] PASSED [  7%]
+tests/test_config.py::test_invalid_settings_are_rejected_without_echoing_the_value[PARCELPROOF_APP_PASSWORD-] PASSED [  8%]
+tests/test_config.py::test_invalid_settings_are_rejected_without_echoing_the_value[API_PORT-0] PASSED [  9%]
+tests/test_config.py::test_invalid_settings_are_rejected_without_echoing_the_value[API_PORT-70000] PASSED [ 10%]
+tests/test_config.py::test_invalid_settings_are_rejected_without_echoing_the_value[API_PORT-not-a-port] PASSED [ 12%]
+tests/test_config.py::test_invalid_settings_are_rejected_without_echoing_the_value[POSTGRES_PORT--1] PASSED [ 13%]
+tests/test_config.py::test_invalid_settings_are_rejected_without_echoing_the_value[PARCELPROOF_ENV-production] PASSED [ 14%]
+tests/test_config.py::test_invalid_settings_are_rejected_without_echoing_the_value[PARCELPROOF_LOG_LEVEL-verbose] PASSED [ 15%]
+tests/test_config.py::test_invalid_settings_are_rejected_without_echoing_the_value[PARCELPROOF_MAX_REQUEST_BYTES-0] PASSED [ 16%]
+tests/test_config.py::test_empty_expected_revision_is_treated_as_unset PASSED [ 18%]
+tests/test_config.py::test_database_url_escapes_special_characters_and_round_trips PASSED [ 19%]
+tests/test_config.py::test_safe_database_url_hides_the_password PASSED   [ 20%]
+tests/test_config.py::test_secrets_are_not_exposed_by_repr PASSED        [ 21%]
+tests/test_config.py::test_unrelated_environment_variables_are_ignored PASSED [ 22%]
+tests/test_errors.py::test_unknown_route_returns_the_envelope PASSED     [ 24%]
+tests/test_errors.py::test_root_returns_the_envelope PASSED              [ 25%]
+tests/test_errors.py::test_wrong_method_returns_the_envelope PASSED      [ 26%]
+tests/test_errors.py::test_validation_failure_returns_422_without_echoing_the_input PASSED [ 27%]
+tests/test_errors.py::test_unhandled_exception_returns_500_without_internal_detail PASSED [ 28%]
+tests/test_errors.py::test_api_error_maps_every_documented_status[401-UNAUTHENTICATED] PASSED [ 30%]
+tests/test_errors.py::test_api_error_maps_every_documented_status[403-FORBIDDEN] PASSED [ 31%]
+tests/test_errors.py::test_api_error_maps_every_documented_status[409-CONFLICT] PASSED [ 32%]
+tests/test_errors.py::test_api_error_maps_every_documented_status[410-EXPIRED] PASSED [ 33%]
+tests/test_errors.py::test_api_error_maps_every_documented_status[413-PAYLOAD_TOO_LARGE] PASSED [ 34%]
+tests/test_errors.py::test_oversized_body_returns_413 PASSED             [ 36%]
+tests/test_errors.py::test_a_body_within_the_limit_is_not_rejected PASSED [ 37%]
+tests/test_health.py::test_live_returns_200_without_touching_the_database PASSED [ 38%]
+tests/test_health.py::test_live_is_reachable_before_any_dependency_is_ready PASSED [ 39%]
+tests/test_health.py::test_ready_reports_503_when_the_database_is_unreachable PASSED [ 40%]
+tests/test_health.py::test_ready_reports_the_configured_expectation_even_when_the_database_is_down PASSED [ 42%]
+tests/test_health.py::test_ready_returns_200_when_the_database_is_available PASSED [ 43%]
+tests/test_health.py::test_ready_fails_when_the_expected_schema_revision_is_not_applied PASSED [ 44%]
+tests/test_health.py::test_ready_reports_the_schema_state_when_no_revision_is_configured PASSED [ 45%]
+tests/test_logging.py::test_redact_text_masks_sensitive_values[connect password=hunter2 user=app-hunter2] PASSED [ 46%]
+tests/test_logging.py::test_redact_text_masks_sensitive_values[payload {"token": "abc123secret"}-abc123secret] PASSED [ 48%]
+tests/test_logging.py::test_redact_text_masks_sensitive_values[header Authorization: Bearer eyJhbGciOi.payload.sig-eyJhbGciOi.payload.sig] PASSED [ 49%]
+tests/test_logging.py::test_redact_text_masks_sensitive_values[dsn postgresql://parcelproof_app:s3cr3t@db:5432/parcelproof-s3cr3t] PASSED [ 50%]
+tests/test_logging.py::test_redact_text_masks_sensitive_values[cookie session=deadbeefvalue-deadbeefvalue] PASSED [ 51%]
+tests/test_logging.py::test_redact_text_masks_sensitive_values[api_key=key-123456-key-123456] PASSED [ 53%]
+tests/test_logging.py::test_redact_text_masks_sensitive_values[csrf_token: 'tok-value'-tok-value] PASSED [ 54%]
+tests/test_logging.py::test_redact_text_keeps_ordinary_text PASSED       [ 55%]
+tests/test_logging.py::test_formatter_writes_one_json_object_with_the_trace_id PASSED [ 56%]
+tests/test_logging.py::test_formatter_redacts_the_message_and_extras PASSED [ 57%]
+tests/test_logging.py::test_formatter_survives_a_missing_trace_id PASSED [ 59%]
+tests/test_logging.py::test_configure_logging_silences_uvicorn_access_lines PASSED [ 60%]
+tests/test_openapi.py::test_health_routes_are_documented PASSED          [ 61%]
+tests/test_openapi.py::test_probe_routes_and_internal_paths_are_not_documented PASSED [ 62%]
+tests/test_openapi.py::test_the_error_envelope_is_documented PASSED      [ 63%]
+tests/test_openapi.py::test_generation_is_deterministic PASSED           [ 65%]
+tests/test_openapi.py::test_committed_openapi_matches_the_application PASSED [ 66%]
+tests/test_openapi.py::test_committed_reason_codes_match_the_application PASSED [ 67%]
+tests/test_openapi.py::test_reason_codes_cover_every_documented_status PASSED [ 68%]
+tests/test_openapi.py::test_contract_files_contain_no_credentials PASSED [ 69%]
+tests/test_startup.py::test_factory_returns_a_configured_application PASSED [ 71%]
+tests/test_startup.py::test_startup_builds_the_database_handle_and_shutdown_disposes_it PASSED [ 72%]
+tests/test_startup.py::test_the_application_can_start_and_stop_twice PASSED [ 73%]
+tests/test_startup.py::test_factory_reads_the_process_environment PASSED [ 74%]
+tests/test_startup.py::test_factory_refuses_to_start_without_required_settings PASSED [ 75%]
+tests/test_startup.py::test_health_routes_are_exactly_the_expected_set PASSED [ 77%]
+tests/test_trace.py::test_generated_ids_are_32_lowercase_hex_characters PASSED [ 78%]
+tests/test_trace.py::test_two_generated_ids_differ PASSED                [ 79%]
+tests/test_trace.py::test_valid_inbound_ids[0123456789abcdef0123456789abcdef] PASSED [ 80%]
+tests/test_trace.py::test_valid_inbound_ids[abc-123_XYZ.9] PASSED        [ 81%]
+tests/test_trace.py::test_valid_inbound_ids[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] PASSED [ 83%]
+tests/test_trace.py::test_invalid_inbound_ids[] PASSED                   [ 84%]
+tests/test_trace.py::test_invalid_inbound_ids[short] PASSED              [ 85%]
+tests/test_trace.py::test_invalid_inbound_ids[spaces are not allowed] PASSED [ 86%]
+tests/test_trace.py::test_invalid_inbound_ids[semi;colon] PASSED         [ 87%]
+tests/test_trace.py::test_invalid_inbound_ids[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] PASSED [ 89%]
+tests/test_trace.py::test_invalid_inbound_ids[new\nline] PASSED          [ 90%]
+tests/test_trace.py::test_invalid_inbound_ids[unicode-\xe9] PASSED       [ 91%]
+tests/test_trace.py::test_resolve_keeps_a_valid_inbound_id PASSED        [ 92%]
+tests/test_trace.py::test_resolve_replaces_an_invalid_inbound_id PASSED  [ 93%]
+tests/test_trace.py::test_response_echoes_a_valid_inbound_trace_id PASSED [ 95%]
+tests/test_trace.py::test_response_generates_and_echoes_when_the_header_is_absent PASSED [ 96%]
+tests/test_trace.py::test_invalid_inbound_header_is_not_echoed PASSED    [ 97%]
+tests/test_trace.py::test_error_responses_carry_the_same_trace_id_in_body_and_header PASSED [ 98%]
+tests/test_trace.py::test_each_request_gets_its_own_trace_id PASSED      [100%]
+
+=============================== warnings summary ===============================
+../usr/local/lib/python3.13/site-packages/fastapi/testclient.py:1
+  /usr/local/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 83 passed, 1 warning in 0.86s =========================

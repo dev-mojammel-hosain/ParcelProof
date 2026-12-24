@@ -563,4 +563,89 @@ Format: **Context → Decision → Consequences → Revisit when**.
   disk now sits on a **5400 rpm HDD** instead of NVMe — I/O is slower, which is
   a deliberate trade recorded as WCH-008. The pre-migration backup stays at
   `D:\DockerBackup\20261224-191441`.
-- **Revisit:** if I/O becomes a bottleneck in T15/B27, or if `D:` fills up.
+## D-036 · Settings are a plain pydantic model, not `pydantic-settings`
+
+- **Status:** Accepted (B03)
+- **Context:** `pydantic-settings` would add a dependency that
+  `docs/ARCHITECTURE_REVIEW.md` §4.2 does not pin. The configuration surface is
+  twelve keys, all supplied by Compose from the git-ignored `.env`.
+- **Decision:** `app/config.py` exposes `Settings.from_env(mapping)` returning a
+  frozen `pydantic.BaseModel`. `SecretStr` holds every secret, so `repr`, logs
+  and tracebacks cannot leak a value. Validation failures raise `ConfigError`
+  whose message names the offending **key** and the rule, never the value;
+  pydantic's own `input_value` is deliberately not printed.
+- **Consequences:** No new dependency, and tests can construct settings from a
+  dict without touching the process environment. A missing secret stops startup
+  with one actionable line. Adding a key means editing `FIELD_KEYS` too.
+- **Revisit:** If settings grow beyond ~30 keys or need layered sources.
+
+## D-037 · The error envelope, and how far the reason-code contract goes
+
+- **Status:** Accepted (B03) — closes part of M-20
+- **Context:** TDD §5 requires "a stable code, safe explanation and trace ID" and
+  ARCHITECTURE_REVIEW M-20 notes the vocabulary was never enumerated.
+- **Decision:** Every error response is `{code, message, trace_id}`; a 422 adds
+  `errors[]` of `{loc, type, msg}` with the submitted input stripped. Messages are
+  fixed per status, so no driver text, stack trace or user value can reach a
+  client. `contracts/reason-codes.json` enumerates the **transport** codes B03
+  emits (12 statuses plus `SCHEMA_REVISION_MISMATCH`); `reason_codes` stays empty
+  and the file says the business vocabulary arrives with the reconciliation rules.
+- **Consequences:** Clients can branch on `code` today. The business reason codes
+  remain an open deliverable for B12/B13, so M-20 stays partly open on purpose
+  rather than being filled with invented values.
+- **Revisit:** When B12/B13 define the settlement reason vocabulary.
+
+## D-038 · All Python runs in the pinned image; `check` is the gate
+
+- **Status:** Accepted (B03) — implements D-020 and mitigates WCH-005
+- **Context:** The host has Python 3.14.4, the image pins 3.13 (D-004). AGENTS
+  §4 forbids global installs, and D-020 makes `npm run check` the CI gate.
+- **Decision:** Lint, format check, pytest and the contract diff all run inside
+  `parcelproof-api:test` through `docker compose run`. That service is behind the
+  `test` profile and mounts `services/api` and `contracts` **read-only**, so it
+  always exercises the working tree. `npm run check` with no arguments runs
+  everything; `--lint`, `--tests`, `--contract`, `--update` and a bare pytest
+  path narrow it. `npm run check -- --contract` is the drift gate.
+- **Consequences:** One interpreter for code and tests. A check costs a container
+  start-up (~15 s here) rather than nothing. Tool caches are redirected to `/tmp`
+  because the source mount is read-only.
+- **Revisit:** If the suite grows enough to justify a long-running test service.
+
+## D-039 · Readiness enforces a schema revision only once one is declared
+
+- **Status:** Accepted (B03) — B04 completes it
+- **Context:** SAD §2 requires readiness to fail when "the database or schema is
+  unavailable". B03 ships no migrations, so a mandatory revision check would make
+  a correct system report not-ready.
+- **Decision:** Readiness runs two probes. The database probe is `SELECT 1` with a
+  three-second connect timeout. The schema probe compares the revision in
+  `app.alembic_version` (readable through B02's default privileges) with
+  `PARCELPROOF_EXPECTED_SCHEMA_REVISION`. While that setting is empty the probe
+  reports `not_enforced` and does not fail; once set, a mismatch returns 503
+  `SCHEMA_REVISION_MISMATCH`. Failure reasons are reduced to stable slugs
+  (`connection_failed`, `connection_refused`, `host_unresolved`, `timeout`).
+- **Consequences:** The mechanism is tested now (via an impossible revision) and
+  becomes binding when B04 sets the value. B04 must keep Alembic's version table
+  in the `app` schema so the runtime identity can read it.
+- **Revisit:** In B04, when the first migration lands.
+
+## D-040 · Logs are JSON lines; uvicorn access logging is off
+
+- **Status:** Accepted (B03)
+- **Context:** TDD §9 requires redaction of bodies, cookies, tokens, names and
+  addresses. uvicorn's access log prints the client address and would duplicate
+  the per-request line.
+- **Decision:** One JSON object per line on stdout, produced by `JsonLogFormatter`
+  (`ts`, `level`, `logger`, `message`, `trace_id`, plus redacted extras). The
+  trace middleware writes exactly one line per request with method, **path only**,
+  status and duration — never the query string. `uvicorn.access` is disabled;
+  `uvicorn.error` still propagates through the formatter. Redaction masks
+  `password|secret|token|api_key|authorization|cookie|csrf…` in `key=value`,
+  `key: "value"`, Bearer credentials and URL userinfo, and is applied to the
+  message *and* every extra, including nested values.
+- **Consequences:** Logs are machine-readable and greppable by trace ID, and a
+  careless `logger.info("... %s", dsn)` cannot publish a credential. Exception
+  messages are not logged verbatim (only the type), which slightly slows
+  diagnosis — the trace ID bridges log, response and container.
+- **Revisit:** When a log pipeline needs structured field schemas.
+

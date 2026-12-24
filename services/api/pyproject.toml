@@ -1,0 +1,60 @@
+# ParcelProof API — B03.
+#
+# Every runtime dependency is pinned to the exact version verified in
+# docs/ARCHITECTURE_REVIEW.md §4.2. Python is pinned to 3.13 by the image (D-004)
+# and enforced here, so an accidental 3.14 install fails fast.
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "parcelproof-api"
+version = "0.1.0"
+description = "ParcelProof dispute desk API (local sandbox)"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "fastapi==0.168.4",
+  "uvicorn==0.58.0",
+  "pydantic==2.14.4",
+  "sqlalchemy==2.1.10",
+  "psycopg[binary]==3.3.11",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest==9.2.0",
+  "httpx==0.29.0",
+  "ruff==0.17.8",
+]
+
+[tool.setuptools]
+packages = ["app", "app.api", "app.db", "app.observability", "app.tools"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "S", "C4", "SIM", "RUF"]
+ignore = [
+  # Formatting is ruff-format's job; E501 is not enforced on top of it.
+  "E501",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert and use literal credentials for negative cases.
+"tests/*" = ["S101", "S105", "S106", "S107"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.pytest.ini_options]
+# The source tree is mounted read-only in the test container, so no cache dir.
+addopts = "-p no:cacheprovider --strict-markers -ra"
+testpaths = ["tests"]
+markers = [
+  "live_db: needs the parcelproof database to be reachable",
+  "contract: compares the committed contracts against the application",
+]

@@ -33,10 +33,15 @@ The specification set in this repository calls the same product
 | `docs/DEVELOPMENT_PLAN.md` | 31 dependency-ordered development batches |
 | `docs/REQUIREMENTS_TRACEABILITY.md` | R01–R12 → T01–T18 → W01–W08 → batches |
 | `.parcelproof/` | Project state, ledger, decisions, blockers, session log |
-| `scripts/task.mjs` | Cross-platform task runner; `doctor` implemented in B01 |
-| `tests/b01/` | 47 task-runner and environment checks (`node:test`, no dependencies) |
+| `scripts/task.mjs` | Cross-platform task runner; `doctor` (B01) through `check` (B03) |
+| `services/api/` | FastAPI service: health, error envelope, trace IDs, JSON logs (B03) |
+| `infra/` | Compose topology, PostgreSQL init, API Dockerfile |
+| `contracts/` | Generated `openapi.json` and `reason-codes.json`, diffed by `check` |
+| `tests/b01/` | 45 task-runner and environment checks (`node:test`, no dependencies) |
+| `tests/b02/` | 54 database and topology checks |
+| `tests/b03/` | 41 contract, image, topology and secret-leak checks |
 | `evidence/runs/` | Sanitised run evidence: doctor JSON, exit codes, TAP output |
-| `package.json` | Script aliases only — no runtime dependencies |
+| `package.json` | Script aliases only — no host runtime dependencies |
 
 The four specification documents, the PDF and the zip are **frozen baseline
 D01** and are never edited.
@@ -97,6 +102,7 @@ database or port with FlowForge or any other project on this host.
 | Stage | Work packages | Deliverable | Status |
 |---|---|---|---|
 | Baseline | D01 | Specifications, P01 audit and plan | **Complete** |
+| Foundation | W01 (B01–B08) | Task runner, database, API skeleton and contract, schema, seed, gateway, n8n, fixtures | **In progress** — B01–B03 PASS |
 | Slice | W01–W03 | Import, verified delivery, deterministic calculation, correction invalidation | Pending |
 | Language and desk | W04–W05 | Local classifier, queue, case detail, review path, roles | Pending |
 | Reliability | W06 | Workflows WF04–WF06, receipts, recovery, exports | Pending |
@@ -105,22 +111,33 @@ database or port with FlowForge or any other project on this host.
 
 ## Getting started
 
-Available now (B01 + B02):
+Available now (B01 + B02 + B03):
 
 ```powershell
 npm run doctor                        # environment and port report, no secrets
 npm run --silent doctor -- --json     # same, machine-readable
 npm run doctor -- --db                # adds the live database section
 npm run --silent init-env             # generate .env (refuses to overwrite)
-npm run up                            # start the parcelproof stack (db)
+npm run up                            # start the parcelproof stack (db + api)
 npm run down                          # stop it; volumes are never removed
-npm run test:b01                      # 45 task-runner checks
-npm run test:b02                      # 49 database and topology checks
+npm run check                           # lint, format, pytest, contract diff
+npm run check -- --contract             # contract drift gate
+npm run check -- --update               # regenerate contracts/*.json
+npm run check -- services/api/tests/test_health.py   # one pytest path
+npm run test:b01                        # 45 task-runner checks
+npm run test:b02                        # 54 database and topology checks
+npm run test:b03                        # 41 contract and image checks
 ```
 
 Exit codes: `0` all checks pass, `1` a check failed, `2` usage error or task not
-implemented. Tasks from later batches (`migrate`, `seed`, `check`, …) exit 2 and
-name the batch that will implement them.
+implemented. Tasks from later batches (`migrate`, `seed`, `workflows`, …) exit 2
+and name the batch that will implement them.
+
+The API is reachable only on the project's internal network — no host port is
+published until the gateway lands in B06. Inside the network it serves
+`GET /health/live`, `GET /health/ready`, `/openapi.json` and `/docs`. All Python
+(lint, tests, contract export) runs inside the pinned 3.13 image, so nothing is
+installed on the host.
 
 `doctor` reports tools, the three required ports, free space on the Docker
 drive, the containers it can see, and whether each secret is set — never a

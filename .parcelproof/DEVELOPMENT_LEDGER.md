@@ -174,6 +174,40 @@ Legend: `PENDING` · `IN_PROGRESS` · `BLOCKED` · `PASS` · `FAIL`
 - **Result:** PASS. BLK-001 fully resolved; WCH-006 closed; WCH-008 opened
   (data disk now on an HDD).
 
+### E-005 · B03 — API skeleton, health, error envelope, OpenAPI export
+
+- **Date:** 2026-12-24 · **Batch:** B03 (W01) · **Result:** **PASS**
+- **Depends on:** B02 (E-003). **Spec:** TDD §1.2/§5/§9, SAD §2, D-020, M-20.
+- **Test-first:** the built image failed collection with
+  `ModuleNotFoundError: No module named 'app.config'` (exit 4) before any
+  implementation existed; the same suite then reported 83 passed.
+- **Built:** `services/api` (config, main factory, health, errors, db engine,
+  trace, logging, contract exporter, 8 test modules), `infra/api/Dockerfile`
+  (`base` + `test`, digest-pinned `python:3.13-slim@sha256:8ecf205d…`, non-root
+  10001), compose `api` + `api-test`, `contracts/openapi.json`,
+  `contracts/reason-codes.json`, `scripts/tasks/check.mjs`, `tests/b03/*`.
+- **Endpoint behaviour:** live 200 always; ready 200 with the database; ready
+  503 `DEPENDENCY_UNAVAILABLE` when the database is stopped (verified with the
+  real container stopped and restarted); ready 503 `SCHEMA_REVISION_MISMATCH`
+  when `PARCELPROOF_EXPECTED_SCHEMA_REVISION` cannot match.
+- **Error envelope:** `{code,message,trace_id}` for 400/401/403/404/405/409/410/
+  413/415/422/500/503; 422 adds `errors[]` with the input stripped; 500 leaks
+  nothing; `X-Trace-ID` on every response and equal to the body's trace ID.
+- **Logging:** one JSON line per request, `uvicorn.access` disabled so no client
+  address is written, redaction applied to message and extras (7 patterns).
+- **Commands:** `npm run check` **0** (ruff clean, 81 passed + 2 contract
+  passed) · full pytest **0** (83 passed) · `pytest -m live_db` **0** (3 passed) ·
+  `test:b01` **0** (45/45) · `test:b02` **0** (54/54) · `test:b03` **0** (41/41) ·
+  `check -- --contract` **0** · `doctor --db` **0** (16 pass).
+- **Resources:** images 257 MB (local) / 315 MB (test); container 57 MiB of a
+  512 MiB limit; Docker data disk 10.832 → 11.363 GiB; `C:` unchanged (29.57 GiB).
+- **Records:** D-036 … D-040; DEVELOPMENT_PLAN B03 → PASS; ARCHITECTURE_REVIEW
+  M-20 partially closed; B01 dispatcher test updated because `check` moved from
+  deferred to implemented.
+- **Evidence:** `evidence/runs/2026-12-24-b03-evidence.md`,
+  `...-b03-check.txt`, `...-b03-pytest.txt`, `...-b03-tests-b0{1,2,3}.tap`,
+  `...-b03-doctor-db.json`.
+
 ## Failed attempts
 
 | Date | Batch | What failed | Kept because |

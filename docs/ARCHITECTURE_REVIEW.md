@@ -63,7 +63,7 @@ None of these blocks **B01**. Two block **B02**.
 | M-17 | A readable Bengali typeface is required, but the runtime has no egress to fetch one. | PRD §5 | **D-019**: bundle an OFL font locally; record the licence in the handover. |
 | M-18 | "Fail CI on an unreviewed schema change" assumes CI that does not exist. | TDD §1.4 | **D-020**: `npm run check` is the gate and diffs the OpenAPI contract. |
 | M-19 | The n8n container list omits the task runner container that 3.x expects. | SAD §2 | **D-002**, **BLK-005**. |
-| M-20 | The reason-code vocabulary is referenced by contracts but never enumerated. | TDD §1, §4 | **B03** publishes `contracts/reason-codes.json`; every blocked state maps to one code. |
+| M-20 | The reason-code vocabulary is referenced by contracts but never enumerated. | TDD §1, §4 | **B03** publishes `contracts/reason-codes.json`; every blocked state maps to one code. **Partially closed:** B03 enumerates the transport error codes (13) and keeps `reason_codes` empty on purpose; the business vocabulary arrives with B12/B13 (D-037). |
 
 ## 3. Contradictions and tensions
 

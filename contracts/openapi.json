@@ -1,0 +1,212 @@
+{
+  "components": {
+    "schemas": {
+      "ComponentCheck": {
+        "description": "One dependency's state.",
+        "properties": {
+          "expected": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "unavailable",
+              "unknown",
+              "not_enforced",
+              "outdated"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "ComponentCheck",
+        "type": "object"
+      },
+      "ErrorEnvelope": {
+        "description": "The documented error shape.",
+        "properties": {
+          "code": {
+            "description": "Stable machine-readable code.",
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "description": "Fixed, safe explanation.",
+            "title": "Message",
+            "type": "string"
+          },
+          "trace_id": {
+            "description": "Correlation ID, also sent as X-Trace-ID.",
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "trace_id"
+        ],
+        "title": "ErrorEnvelope",
+        "type": "object"
+      },
+      "LiveResponse": {
+        "description": "The process is up.",
+        "properties": {
+          "service": {
+            "description": "Service name.",
+            "title": "Service",
+            "type": "string"
+          },
+          "status": {
+            "const": "ok",
+            "default": "ok",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "description": "Running application version.",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "version"
+        ],
+        "title": "LiveResponse",
+        "type": "object"
+      },
+      "ReadinessChecks": {
+        "description": "Every dependency readiness evaluates.",
+        "properties": {
+          "database": {
+            "$ref": "#/components/schemas/ComponentCheck"
+          },
+          "schema": {
+            "$ref": "#/components/schemas/ComponentCheck"
+          }
+        },
+        "required": [
+          "database",
+          "schema"
+        ],
+        "title": "ReadinessChecks",
+        "type": "object"
+      },
+      "ReadyResponse": {
+        "description": "Every dependency is usable.",
+        "properties": {
+          "checks": {
+            "$ref": "#/components/schemas/ReadinessChecks"
+          },
+          "status": {
+            "const": "ready",
+            "default": "ready",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "checks"
+        ],
+        "title": "ReadyResponse",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "summary": "Local cash-on-delivery dispute desk. One merchant, sandbox data only.",
+    "title": "ParcelProof API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health/live": {
+      "get": {
+        "description": "Returns 200 while the application process is running. Touches no dependency.",
+        "operationId": "live_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Liveness probe",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "description": "Returns 200 only when the database answers and the schema matches the expected revision. Returns 503 with the usual error envelope plus a `checks` object otherwise.",
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorEnvelope"
+                }
+              }
+            },
+            "description": "A dependency is unavailable; `checks` explains which one."
+          }
+        },
+        "summary": "Readiness probe",
+        "tags": [
+          "health"
+        ]
+      }
+    }
+  }
+}

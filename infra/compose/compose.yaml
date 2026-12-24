@@ -8,6 +8,20 @@
 
 name: parcelproof
 
+x-api-environment: &api-environment
+  PARCELPROOF_ENV: ${PARCELPROOF_ENV:-sandbox}
+  API_PORT: ${API_PORT:-8000}
+  POSTGRES_HOST: ${POSTGRES_HOST:-db}
+  POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+  PARCELPROOF_DB_NAME: ${PARCELPROOF_DB_NAME:-parcelproof}
+  PARCELPROOF_APP_USER: ${PARCELPROOF_APP_USER:-parcelproof_app}
+  PARCELPROOF_APP_PASSWORD: ${PARCELPROOF_APP_PASSWORD:?PARCELPROOF_APP_PASSWORD is required}
+  API_SESSION_SECRET: ${API_SESSION_SECRET:?API_SESSION_SECRET is required}
+  API_CSRF_SECRET: ${API_CSRF_SECRET:?API_CSRF_SECRET is required}
+  PARCELPROOF_EXPECTED_SCHEMA_REVISION: ${PARCELPROOF_EXPECTED_SCHEMA_REVISION:-}
+  PARCELPROOF_LOG_LEVEL: ${PARCELPROOF_LOG_LEVEL:-info}
+  TZ: ${TZ:-Asia/Dhaka}
+
 services:
   db:
     image: postgres:18.7@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
@@ -42,6 +56,73 @@ services:
       start_period: 15s
     mem_limit: 1536m
     shm_size: 256m
+
+  # ---------------------------------------------------------------------------
+  # API (B03). Reachable only on the internal network: no host port is
+  # published, and the gateway arrives in B06. n8n reaches it as `api:8000`.
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: ../../services/api
+      dockerfile: ../../infra/api/Dockerfile
+      target: base
+    image: parcelproof-api:local
+    container_name: parcelproof-api
+    restart: unless-stopped
+    stop_grace_period: 15s
+    environment: *api-environment
+    networks:
+      - internal
+    # `expose` documents the port for the network; it does not publish it.
+    expose:
+      - "8000"
+    depends_on:
+      db:
+        condition: service_healthy
+        restart: true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=3).status == 200 else 1)
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    mem_limit: 512m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  # Test runner for `npm run check`. Built from the `test` stage, with the
+  # source and the contract directory mounted read-only so it always exercises
+  # the working tree rather than a stale layer.
+  api-test:
+    profiles: ["test"]
+    build:
+      context: ../../services/api
+      dockerfile: ../../infra/api/Dockerfile
+      target: test
+    image: parcelproof-api:test
+    working_dir: /app
+    environment:
+      <<: *api-environment
+      PARCELPROOF_ENV: test
+      PARCELPROOF_CONTRACTS_DIR: /contracts
+      PYTHONPATH: /app
+    volumes:
+      - ../../services/api:/app:ro
+      - ../../contracts:/contracts:ro
+    networks:
+      - internal
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 768m
+    security_opt:
+      - no-new-privileges:true
 
 networks:
   # Application traffic. No route to the internet.

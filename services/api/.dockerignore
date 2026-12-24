@@ -1,0 +1,16 @@
+# Build context hygiene. Keep secrets, caches and local artefacts out of the
+# image so the build is reproducible and nothing private is copied in.
+.env
+.env.*
+!.env.example
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.ruff_cache
+.venv
+venv
+*.egg-info
+dist
+build
+htmlcov
+.coverage

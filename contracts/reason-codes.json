@@ -1,0 +1,74 @@
+{
+  "code_count": 13,
+  "error_codes": [
+    {
+      "code": "BAD_REQUEST",
+      "default_message": "The request could not be understood.",
+      "http_status": 400
+    },
+    {
+      "code": "CONFLICT",
+      "default_message": "The request conflicts with the current state.",
+      "http_status": 409
+    },
+    {
+      "code": "DEPENDENCY_UNAVAILABLE",
+      "default_message": "A required dependency is unavailable.",
+      "http_status": 503
+    },
+    {
+      "code": "EXPIRED",
+      "default_message": "The requested resource has expired.",
+      "http_status": 410
+    },
+    {
+      "code": "FORBIDDEN",
+      "default_message": "This action is not permitted.",
+      "http_status": 403
+    },
+    {
+      "code": "INTERNAL_ERROR",
+      "default_message": "An unexpected error occurred.",
+      "http_status": 500
+    },
+    {
+      "code": "METHOD_NOT_ALLOWED",
+      "default_message": "The method is not allowed for this resource.",
+      "http_status": 405
+    },
+    {
+      "code": "NOT_FOUND",
+      "default_message": "The requested resource does not exist.",
+      "http_status": 404
+    },
+    {
+      "code": "PAYLOAD_TOO_LARGE",
+      "default_message": "The request body is too large.",
+      "http_status": 413
+    },
+    {
+      "code": "SCHEMA_REVISION_MISMATCH",
+      "default_message": "The database schema is not at the expected revision.",
+      "http_status": 503
+    },
+    {
+      "code": "UNAUTHENTICATED",
+      "default_message": "Authentication is required.",
+      "http_status": 401
+    },
+    {
+      "code": "UNSUPPORTED_MEDIA_TYPE",
+      "default_message": "The request media type is not supported.",
+      "http_status": 415
+    },
+    {
+      "code": "VALIDATION_FAILED",
+      "default_message": "The request could not be validated.",
+      "http_status": 422
+    }
+  ],
+  "note": "Transport-level codes emitted by the API error envelope. Business reason codes (TDD §4) are enumerated when the reconciliation rules land in B12/B13.",
+  "reason_codes": [],
+  "schema_version": 1,
+  "source": "services/api/app/api/errors.py"
+}

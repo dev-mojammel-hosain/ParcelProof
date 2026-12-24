@@ -1,0 +1,38 @@
+npm run check
+
+All checks passed!
+ Container parcelproof-api-test-run-41fb85f73407 Creating 
+ Container parcelproof-api-test-run-41fb85f73407 Created
+[pass] ruff check
+23 files already formatted
+ Container parcelproof-api-test-run-4c3866900a1e Creating 
+ Container parcelproof-api-test-run-4c3866900a1e Created
+[pass] ruff format --check
+........................................................................ [ 88%]
+.........                                                                [100%]
+=============================== warnings summary ===============================
+../usr/local/lib/python3.13/site-packages/fastapi/testclient.py:1
+  /usr/local/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+81 passed, 2 deselected, 1 warning in 0.83s
+ Container parcelproof-db Running 
+ Container parcelproof-db Waiting 
+ Container parcelproof-db Healthy 
+ Container parcelproof-api-test-run-cca6f06abccb Creating 
+ Container parcelproof-api-test-run-cca6f06abccb Created
+[pass] pytest
+..                                                                       [100%]
+=============================== warnings summary ===============================
+../usr/local/lib/python3.13/site-packages/fastapi/testclient.py:1
+  /usr/local/lib/python3.13/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+2 passed, 81 deselected, 1 warning in 0.21s
+ Container parcelproof-api-test-run-5d1d00e26d1d Creating 
+ Container parcelproof-api-test-run-5d1d00e26d1d Created
+[pass] contract diff
+
+exit code: 0

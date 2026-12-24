@@ -5,6 +5,85 @@ new entry if something was wrong.
 
 ---
 
+## S-006 · 2026-12-24 · Batch B03 — API skeleton, health, error envelope, OpenAPI export
+
+**Operator:** Cline · **Batch:** B03 (W01) · **Result:** **PASS** (evidence E-005)
+
+### What was built
+
+A FastAPI service in `services/api` on Python 3.13, built from a digest-pinned
+image, reachable only on `parcelproof_internal` with no published host port.
+
+- `GET /health/live` → 200 with service name and version.
+- `GET /health/ready` → 200 only when the database answers and (once declared)
+  the schema revision matches; otherwise 503 with a stable code and a `checks`
+  object.
+- One error envelope `{code, message, trace_id}` across 400/401/403/404/405/409/
+  410/413/415/422/500/503, with `X-Trace-ID` on every response.
+- JSON logs, one line per request, sensitive values redacted, `uvicorn.access`
+  disabled so no client address is written.
+- `contracts/openapi.json` and `contracts/reason-codes.json`, both generated and
+  diffed by `npm run check -- --contract`.
+- `npm run check` implemented: ruff, format check, pytest and the contract diff,
+  all inside `parcelproof-api:test`.
+
+### Test-first
+
+The suite existed before the application: the first container run failed with
+`ModuleNotFoundError: No module named 'app.config'` (exit 4). The same suite then
+reported 83 passed, including 3 tests against the real database.
+
+### Verification
+
+| Command | Exit | Result |
+|---|---|---|
+| `npm run check` | 0 | ruff clean · `81 passed, 2 deselected` · `2 passed` (contract) |
+| `python -m pytest` (all, in container) | 0 | **83 passed** |
+| `pytest -m live_db` | 0 | 3 passed against `parcelproof` |
+| `npm run test:b01` | 0 | 45/45 |
+| `npm run test:b02` | 0 | 54/54 |
+| `npm run test:b03` | 0 | 41/41 |
+| `npm run --silent check -- --contract` | 0 | 2 passed |
+| `npm run --silent check -- --lint` | 0 | 23 files already formatted |
+| `npm run up` | 0 | api + db healthy, storage `D:` 729.5 GiB |
+| `npm run --silent doctor -- --db` | 0 | 16 pass, 0 warn, 0 fail, 1 info |
+
+### Live behaviour observed
+
+- `docker restart parcelproof-api` → healthy in 13 s, live 200, ready 200.
+- `compose stop db` → ready **503 `DEPENDENCY_UNAVAILABLE`** while live stayed
+  **200**; no host, port, driver or traceback in the body. `compose start db` →
+  healthy, ready **200**.
+- Logs contain exactly one JSON line per request with the same trace ID as the
+  response header.
+
+### Changed outside the batch's own files
+
+`tests/b01/dispatcher.test.mjs` listed `check` among the deferred tasks. B03
+implements it, so that entry moved to a still-pending task and a new assertion
+records that `check` is implemented. B01 still passes 45/45; the change is noted
+in the evidence because it edits a passed batch's test.
+
+### Resources
+
+Images 257 MB (`local`) and 315 MB (`test`); container 57 MiB of 512 MiB; Docker
+data disk 10.832 → 11.363 GiB; `C:` unchanged at 29.57 GiB free.
+
+### Not done (deliberately)
+
+No B04 tables or migrations, no authentication, no business route, no n8n
+workflow, no desk UI, no model, no FlowForge change, no remote push.
+
+### Next session
+
+**B04 — data model, migrations, invariants and indexes.** Keep Alembic's version
+table in `app` (D-039), set `PARCELPROOF_EXPECTED_SCHEMA_REVISION` once the first
+migration lands, and re-assert the B02 permission denials against the real
+`audit`, `source_events` and `receipts` tables.
+
+---
+
+
 ## S-005 · 2026-12-24 · Infrastructure — Docker Desktop storage migrated to `D:\DockerData`
 
 **Operator:** Cline · **Type:** infrastructure maintenance (not a batch) · **Result:** **PASS** (evidence E-004)

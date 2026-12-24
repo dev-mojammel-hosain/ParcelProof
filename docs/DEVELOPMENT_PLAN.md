@@ -156,7 +156,7 @@ Milestones from SOW §3: **M1** = B14; **M2** = B21; **M3** = B29; **M4** = B30.
 
 ## Batch B03 · API skeleton, health, error envelope, OpenAPI export
 
-- **WP:** W01 · **Tests:** — · **Status:** PENDING
+- **WP:** W01 · **Tests:** — · **Status:** **PASS** (E-005, 2026-12-24)
 - **Objective:** a running service with a stable contract surface.
 - **Depends on:** B02.
 - **Spec:** TDD §1.2, §5, §9; SAD §2; D-020; M-20.

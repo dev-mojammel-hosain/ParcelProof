@@ -41,8 +41,9 @@ test('dispatcher: an unknown task exits 2 and names the task', () => {
   assert.match(stderr, /Usage:/);
 });
 
+// Tasks still owned by a future batch. `check` moved out of this list in B03,
+// when the task became implemented; the assertion below keeps that shift honest.
 const DEFERRED = [
-  ['check', 'B03'],
   ['migrate', 'B04'],
   ['seed', 'B05'],
   ['probe-egress', 'B07'],
@@ -65,6 +66,14 @@ for (const [task, batch] of DEFERRED) {
     assert.match(stderr, new RegExp(`not implemented yet[\\s\\S]*${batch}`));
   });
 }
+
+test('dispatcher: "check" is implemented and no longer reported as deferred', () => {
+  const { status, stdout, stderr } = run(['check', '--help']);
+
+  assert.equal(status, 0);
+  assert.match(stdout, /Usage: node scripts\/task\.mjs check/);
+  assert.equal(/not implemented yet/.test(stderr), false);
+});
 
 test('dispatcher: a leading -- separator is ignored', () => {
   const { status, stderr } = run(['--', 'nope']);

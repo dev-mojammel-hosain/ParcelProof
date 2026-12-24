@@ -27,6 +27,7 @@
     "backup": "node scripts/task.mjs backup",
     "restore-check": "node scripts/task.mjs restore-check",
     "test:b01": "node --test \"tests/b01/*.test.mjs\"",
-    "test:b02": "node --test \"tests/b02/*.test.mjs\""
+    "test:b02": "node --test \"tests/b02/*.test.mjs\"",
+    "test:b03": "node --test \"tests/b03/*.test.mjs\""
   }
 }
