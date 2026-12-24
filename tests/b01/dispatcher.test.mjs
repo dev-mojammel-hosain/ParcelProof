@@ -41,11 +41,10 @@ test('dispatcher: an unknown task exits 2 and names the task', () => {
   assert.match(stderr, /Usage:/);
 });
 
-// Tasks still owned by a future batch. `check` left this list in B03 and
-// `migrate` in B04, when each became implemented; the assertions below keep that
-// shift honest.
+// Tasks still owned by a future batch. `check` left this list in B03, `migrate`
+// in B04 and `seed` in B05, when each became implemented; the assertions below
+// keep that shift honest.
 const DEFERRED = [
-  ['seed', 'B05'],
   ['probe-egress', 'B07'],
   ['fixtures', 'B08'],
   ['workflows', 'B14'],
@@ -80,6 +79,14 @@ test('dispatcher: "migrate" is implemented and no longer reported as deferred', 
 
   assert.equal(status, 0);
   assert.match(stdout, /Usage: node scripts\/task\.mjs migrate/);
+  assert.equal(/not implemented yet/.test(stderr), false);
+});
+
+test('dispatcher: "seed" is implemented and no longer reported as deferred', () => {
+  const { status, stdout, stderr } = run(['seed', '--help']);
+
+  assert.equal(status, 0);
+  assert.match(stdout, /Usage: node scripts\/task\.mjs seed/);
   assert.equal(/not implemented yet/.test(stderr), false);
 });
 

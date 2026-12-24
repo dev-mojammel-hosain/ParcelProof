@@ -130,6 +130,38 @@ services:
     cap_drop:
       - ALL
 
+  # One-off identity seeder (B05). Runs as the application identity: seeding needs
+  # only SELECT/INSERT/UPDATE, so it borrows neither the owner nor the migrator.
+  # Passwords are read from .env and hashed in-process; nothing is echoed.
+  api-seed:
+    profiles: ["tools"]
+    build:
+      context: ../../services/api
+      dockerfile: ../../infra/api/Dockerfile
+      target: base
+    image: parcelproof-api:local
+    working_dir: /app
+    environment:
+      <<: *api-environment
+      SEED_ANALYST_PASSWORD: ${SEED_ANALYST_PASSWORD:?SEED_ANALYST_PASSWORD is required}
+      SEED_REVIEWER_PASSWORD: ${SEED_REVIEWER_PASSWORD:?SEED_REVIEWER_PASSWORD is required}
+      SEED_LEAD_PASSWORD: ${SEED_LEAD_PASSWORD:?SEED_LEAD_PASSWORD is required}
+      SEED_MAINTAINER_PASSWORD: ${SEED_MAINTAINER_PASSWORD:?SEED_MAINTAINER_PASSWORD is required}
+      SEED_SERVICE_SECRET: ${SEED_SERVICE_SECRET:?SEED_SERVICE_SECRET is required}
+      PARCELPROOF_LOG_LEVEL: warning
+      TZ: ${TZ:-Asia/Dhaka}
+    command: ["python", "-m", "app.tools.seed"]
+    networks:
+      - internal
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 384m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
   # Test runner for `npm run check`. Built from the `test` stage, with the
   # source and the contract directory mounted read-only so it always exercises
   # the working tree rather than a stale layer.

@@ -21,6 +21,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.requests import Request
 
@@ -36,6 +37,13 @@ class ErrorSpec(NamedTuple):
     message: str
 
 
+class NamedCode(NamedTuple):
+    """A code that is not a plain mapping from a status (its status is explicit)."""
+
+    status: int
+    spec: ErrorSpec
+
+
 #: One entry per HTTP status the API may return.
 ERROR_CODES: dict[int, ErrorSpec] = {
     400: ErrorSpec("BAD_REQUEST", "The request could not be understood."),
@@ -48,15 +56,56 @@ ERROR_CODES: dict[int, ErrorSpec] = {
     413: ErrorSpec("PAYLOAD_TOO_LARGE", "The request body is too large."),
     415: ErrorSpec("UNSUPPORTED_MEDIA_TYPE", "The request media type is not supported."),
     422: ErrorSpec("VALIDATION_FAILED", "The request could not be validated."),
+    429: ErrorSpec("TOO_MANY_ATTEMPTS", "Too many attempts. Try again later."),
     500: ErrorSpec("INTERNAL_ERROR", "An unexpected error occurred."),
     503: ErrorSpec("DEPENDENCY_UNAVAILABLE", "A required dependency is unavailable."),
 }
 
-#: Codes that are not a plain mapping from a status.
-EXTRA_CODES: dict[str, ErrorSpec] = {
-    "SCHEMA_REVISION_MISMATCH": ErrorSpec(
-        "SCHEMA_REVISION_MISMATCH",
-        "The database schema is not at the expected revision.",
+#: Codes that carry their own status rather than defaulting from the response.
+EXTRA_CODES: dict[str, NamedCode] = {
+    "SCHEMA_REVISION_MISMATCH": NamedCode(
+        503,
+        ErrorSpec("SCHEMA_REVISION_MISMATCH", "The database schema is not at the expected revision."),
+    ),
+    "INVALID_CREDENTIALS": NamedCode(
+        401,
+        ErrorSpec("INVALID_CREDENTIALS", "The username or password is incorrect."),
+    ),
+    "SESSION_EXPIRED": NamedCode(
+        401,
+        ErrorSpec("SESSION_EXPIRED", "The session has expired. Sign in again."),
+    ),
+    "SESSION_REVOKED": NamedCode(
+        401,
+        ErrorSpec("SESSION_REVOKED", "The session is no longer valid. Sign in again."),
+    ),
+    "SERVICE_UNAUTHENTICATED": NamedCode(
+        401,
+        ErrorSpec("SERVICE_UNAUTHENTICATED", "A valid service credential is required."),
+    ),
+    "SERVICE_CREDENTIAL_REVOKED": NamedCode(
+        401,
+        ErrorSpec("SERVICE_CREDENTIAL_REVOKED", "This service credential has been revoked."),
+    ),
+    "CSRF_TOKEN_INVALID": NamedCode(
+        403,
+        ErrorSpec("CSRF_TOKEN_INVALID", "The anti-forgery token was missing or invalid."),
+    ),
+    "ORIGIN_NOT_ALLOWED": NamedCode(
+        403,
+        ErrorSpec("ORIGIN_NOT_ALLOWED", "The request origin is not allowed."),
+    ),
+    "NO_ACTIVE_MEMBERSHIP": NamedCode(
+        403,
+        ErrorSpec("NO_ACTIVE_MEMBERSHIP", "This account has no active role for this merchant."),
+    ),
+    "SELF_APPROVAL_FORBIDDEN": NamedCode(
+        403,
+        ErrorSpec("SELF_APPROVAL_FORBIDDEN", "A reviewer must be a different person from the draft author."),
+    ),
+    "SERVICE_SCOPE_DENIED": NamedCode(
+        403,
+        ErrorSpec("SERVICE_SCOPE_DENIED", "This service credential is not permitted to perform that operation."),
     ),
 }
 
@@ -173,11 +222,25 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
     )
 
 
+async def dependency_unavailable_handler(request: Request, exc: Exception) -> JSONResponse:
+    """A database that cannot be reached is a dependency outage, not a bug.
+
+    The client gets the stable 503 envelope; the exception text stays in the log,
+    because a driver message can contain a DSN.
+    """
+    trace_id = trace_id_for(request)
+    spec = ERROR_CODES[503]
+    _logger.error("dependency_unavailable", extra={"path": request.url.path, "exception": type(exc).__name__})
+    return JSONResponse(status_code=503, content=_body(spec.code, spec.message, trace_id))
+
+
 def install_error_handlers(app: FastAPI) -> None:
     """Register the handlers so every failure has one shape."""
     app.add_exception_handler(ApiError, api_error_handler)  # type: ignore[arg-type]
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)  # type: ignore[arg-type]
     app.add_exception_handler(RequestValidationError, validation_exception_handler)  # type: ignore[arg-type]
+    # More specific than the catch-all, so a connection failure answers 503.
+    app.add_exception_handler(SQLAlchemyError, dependency_unavailable_handler)  # type: ignore[arg-type]
     app.add_exception_handler(Exception, unhandled_exception_handler)
 
 
@@ -192,7 +255,8 @@ def contract_document() -> dict[str, Any]:
         for status, spec in ERROR_CODES.items()
     ]
     rows.extend(
-        {"code": spec.code, "default_message": spec.message, "http_status": 503} for spec in EXTRA_CODES.values()
+        {"code": entry.spec.code, "default_message": entry.spec.message, "http_status": entry.status}
+        for entry in EXTRA_CODES.values()
     )
     rows.sort(key=lambda row: row["code"])
     return {

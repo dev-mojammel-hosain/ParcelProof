@@ -55,8 +55,8 @@ None of these blocks **B01**. Two block **B02**.
 | M-09 | "Local TLS gateway" is required but no component is named and no certificate source is specified. | SAD §2 | **D-008**: Caddy internal CA; BLK-003 for trust. |
 | M-10 | "A heartbeat monitor outside n8n detects scheduler loss" is required but unowned. | TDD §10 | **D-021**: host-side `heartbeat` task polling `/health/summary`. |
 | M-11 | "Explicit outbound deny policy" has no mechanism. | SAD §2 | **D-009**: `internal: true` network plus an egress probe that must fail. |
-| M-12 | "Bind each service credential to allowed operations" has no matrix. | TDD §9 | **B05**: a `service_credentials` table with an explicit operation allowlist, tested negatively. |
-| M-13 | The anti-CSRF token transport is not specified. | TDD §9 | **B05**: double-submit cookie plus `X-CSRF-Token` header on every browser mutation, origin check first. |
+| M-12 | "Bind each service credential to allowed operations" has no matrix. | TDD §9 | **Closed by B05:** `source_credentials` carries an explicit `allowed_operations` allowlist with two CHECK constraints (non-empty, no human-only operation); scope denial is tested negatively. The table was extended rather than duplicated (D-045). |
+| M-13 | The anti-CSRF token transport is not specified. | TDD §9 | **Closed by B05:** `Origin` check first, then double-submit cookie plus `X-CSRF-Token`, plus a token derived from the session so it cannot be replayed across sessions (D-046). |
 | M-14 | Retention needs a precise selection rule ("expired fixture sets in dependency order"). | SAD §5 | **D-017**: active-case definition and purge order. |
 | M-15 | "Pause decisions and receipt creation for its listed parcels" needs the staged rows to carry `parcel_ref` before commit. | TDD §7 | **B09**: `import_rows.parcel_ref` is populated at staging; the pause predicate reads it. |
 | M-16 | Case ownership has an assign endpoint but no default or rule. | TDD §5 | **B18**: cases start unassigned; only an analyst or lead may assign; the queue filters on "unassigned". |
@@ -179,9 +179,9 @@ lint-clean repository matters more than compiler speed for this project (D-006).
 | S-09 | Retention deletes evidence a reviewer still needs. | Active-case predicate; maintenance role only; purge log. | B24 |
 | S-10 | Backup files are readable by another local account. | Restrictive ACL, outside repo and volumes; encryption recorded as an accepted limitation for fictional data. | B30 |
 | S-11 | The local CA private key leaks. | Lives in a Docker volume, never in the repository or an export. | B06 |
-| S-12 | Seeded demo passwords are mistaken for real credentials. | Named sandbox identities, documented as sandbox-only, never printed in logs, refused if the environment is not sandbox. | B05 |
+| S-12 | Seeded demo passwords are mistaken for real credentials. | **Closed by B05:** named sandbox identities, documented as sandbox-only, seeded from the git-ignored `.env`, never printed or logged, and the seeder refuses any environment but `sandbox`/`test`. | B05 |
 | S-13 | Money is computed with floating point. | Integer minor units end to end; range and sign check constraints; no float in templates or metrics. | B04, B12 |
-| S-14 | Login is brute-forced. | Throttling with a bounded window and a lockout message; failures logged without the password. | B05 |
+| S-14 | Login is brute-forced. | **Closed by B05:** bounded window (5 failures / 300 s → 60 s lockout) keyed by identity and caller, `429 TOO_MANY_ATTEMPTS` with the remaining seconds, failures logged without the password (D-047). | B05 |
 | S-15 | The n8n editor is reachable from the network. | Published on `127.0.0.1:5678` only, on the edge network, with basic auth. | B07 |
 
 ## 6. n8n implementation limitations that shape the design

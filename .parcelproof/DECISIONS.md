@@ -723,4 +723,83 @@ Format: **Context → Decision → Consequences → Revisit when**.
 - **Revisit:** If a second database (a restore target) needs the same bootstrap;
   the task already supports `--db`.
 
+## D-045 · One credential table for machines, with the allowlist in the schema
+
+- **Status:** Accepted (B05)
+- **Context:** M-12 asks for a `service_credentials` table with an explicit
+  operation allowlist. B04 had already created `source_credentials` binding a
+  merchant, a source, a courier, a secret digest and a revocation time — five of
+  the six things machine authentication needs. Adding a second credential table
+  would have left two places to revoke, two places to audit and one of them
+  unused until B09.
+- **Decision:** extend `source_credentials` (revision `9a1c4f7b2d30`) instead of
+  adding a table: `kind` = `source` | `automation`, `allowed_operations text[]`,
+  and `courier_id` becomes nullable so an automation credential can exist while a
+  source credential still must name its courier. The allowlist is enforced by
+  CHECK constraints — non-empty, and never containing `draft.decide` or
+  `history.export` — so a credential that could approve a draft cannot be created
+  even by a code mistake.
+- **Consequences:** one table answers "may this machine call this operation",
+  and revocation is one `UPDATE`. The name `source_credentials` now means "the
+  credentials of a machine source of calls", which is slightly wider than B04's
+  reading; the table comment and `docs/AUTH.md` say so. M-12's *intent* (an
+  explicit, tested allowlist) is met; its suggested *name* is not, deliberately.
+- **Revisit:** If B09 needs per-courier feed credentials that differ from
+  per-workflow automation credentials in more than the courier column, split on
+  `kind` rather than add a table.
+
+## D-046 · Sessions are opaque rows; CSRF is derived, not stored
+
+- **Status:** Accepted (B05)
+- **Context:** M-13 requires a token transport but does not say where the token
+  lives. Storing a CSRF token per session would need another column and another
+  rotation path; a pure random double-submit token would not be bound to the
+  session, so a token captured from one session would work against another.
+- **Decision:** the session token is 32 random bytes stored only as SHA-256, and
+  the CSRF token is `HMAC-SHA256(API_CSRF_SECRET, session token)`, base64url. The
+  client sends the derived value in a readable `pp_csrf` cookie and in
+  `X-CSRF-Token`; the server recomputes it from the session cookie it was given.
+  Rotation at login therefore rotates the CSRF token for free, with no extra
+  column and no extra write.
+- **Consequences:** a database copy yields no usable session and no usable CSRF
+  token. The derivation depends on `API_CSRF_SECRET`, so rotating that secret
+  invalidates every outstanding CSRF token (sessions survive) — acceptable, and
+  documented as a deliberate effect rather than a bug.
+- **Revisit:** If the desk needs several tabs with independent tokens, add an
+  explicit per-session token column instead of weakening the binding.
+
+## D-047 · Login throttling is process-local, and says so
+
+- **Status:** Accepted (B05)
+- **Context:** S-14 asks for throttling with a bounded window. The options were a
+  database table, Redis (a new service), or an in-process map.
+- **Decision:** an in-process map keyed by `username|client address`, bounded to
+  10 000 entries, pruned on insert, with a clock that tests can drive. Five
+  failures in 300 s lock the bucket for 60 s.
+- **Consequences:** the guard works for the single API process the sandbox runs,
+  and it survives neither a restart nor a second worker. It cannot be used to
+  enumerate users, because a bucket is per identity *and* caller.
+- **Revisit:** the moment the API runs more than one process or replica. The
+  interface (`remaining_lockout`, `record_failure`, `clear`) is deliberately
+  storage-agnostic so a shared store can replace the map without touching routes.
+
+## D-048 · Authorization is expressed as capabilities, not roles
+
+- **Status:** Accepted (B05)
+- **Context:** PRD §4 is a matrix of roles against activities. Routes could check
+  `role in {...}` directly, which spreads the table across the codebase and makes
+  the next PRD revision a search-and-replace.
+- **Decision:** `app/auth/policy.py` names each PRD row as a `Capability`, maps
+  roles to capabilities, and denies by default for an unknown role *or* an
+  unknown capability. Routes depend on `require_capability(...)`; a test compares
+  the mapping against an independently transcribed copy of the PRD table, and
+  another asserts that no capability exists that the PRD does not describe.
+- **Consequences:** one file to review when the matrix changes; a new role gets
+  nothing until someone grants it; a route cannot acquire a permission the PRD
+  does not grant. Self-approval is a separate identity check, because it is not a
+  role question — the same person authored and would decide.
+- **Revisit:** If a capability needs to depend on the record (for example "own
+  merchant only"), keep the capability check first and add the record check
+  second, as `decide_policy_violation` does.
+
 

@@ -1,0 +1,28 @@
+﻿                    conname                     |                                   pg_get_constraintdef                                    
+------------------------------------------------+-------------------------------------------------------------------------------------------
+ ck_source_credentials_kind_enum                | CHECK ((kind = ANY (ARRAY['source'::text, 'automation'::text])))
+ ck_source_credentials_label_not_blank          | CHECK ((length(btrim(label)) > 0))
+ ck_source_credentials_no_human_only_operations | CHECK ((NOT (allowed_operations && ARRAY['draft.decide'::text, 'history.export'::text])))
+ ck_source_credentials_scope_not_empty          | CHECK ((cardinality(allowed_operations) >= 1))
+ ck_source_credentials_source_has_courier       | CHECK (((kind <> 'source'::text) OR (courier_id IS NOT NULL)))
+(5 rows)
+
+                    ?column?                    
+------------------------------------------------
+ id : uuid null=NO
+ merchant_id : uuid null=NO
+ source_id : uuid null=NO
+ courier_id : uuid null=YES
+ label : text null=NO
+ secret_hash : text null=NO
+ revoked_at : timestamp with time zone null=YES
+ created_at : timestamp with time zone null=NO
+ kind : text null=NO
+ allowed_operations : ARRAY null=NO
+(10 rows)
+
+       ?column?        
+-----------------------
+ revision=9a1c4f7b2d30
+(1 row)
+

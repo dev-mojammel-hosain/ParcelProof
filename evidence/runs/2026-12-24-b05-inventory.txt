@@ -1,0 +1,6 @@
+﻿merchants=1 users=4 memberships=4 credentials=1 sessions=0
+identity=analyst role=analyst active=true hash_prefix=$argon2id$
+identity=lead role=lead active=true hash_prefix=$argon2id$
+identity=maintainer role=maintainer active=true hash_prefix=$argon2id$
+identity=reviewer role=reviewer active=true hash_prefix=$argon2id$
+credential=n8n-workflow kind=automation revoked=false ops=7 secret_len=64

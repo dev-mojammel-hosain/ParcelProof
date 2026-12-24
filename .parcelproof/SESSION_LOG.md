@@ -4,6 +4,88 @@ Newest entry first. One entry per working session. Never rewrite history; add a
 new entry if something was wrong.
 
 ---
+## S-008 · 2026-12-24 · Batch B05 — Sessions, roles, CSRF, seeded identities, service scopes
+
+**Operator:** Cline · **Batch:** B05 (W01) · **Result:** **PASS** (evidence E-007)
+
+### What changed
+
+- **Authentication** (`services/api/app/auth/`): Argon2id hashing with rehash on
+  login, opaque server sessions (32-byte token, SHA-256 stored), 30-minute sliding
+  idle and 8-hour absolute expiry, rotation at login, revocation on logout.
+  `Secure`/`HttpOnly`/`SameSite=Lax` cookies; `Secure` is not configurable.
+- **Endpoints:** `GET /v1/auth/csrf`, `POST /v1/auth/login`,
+  `POST /v1/auth/logout`, `GET /v1/auth/me`, and `GET /internal/whoami`
+  (machine-only, kept out of the OpenAPI document).
+- **CSRF and origin:** `BrowserSecurityMiddleware` checks `Origin` against
+  `API_ALLOWED_ORIGINS`, then double-submits `X-CSRF-Token` against the readable
+  `pp_csrf` cookie, and additionally requires the value derived from the session
+  token. No CORS middleware: the desk is same-origin.
+- **Authorization:** PRD §4 as eight capabilities in `app/auth/policy.py`, deny by
+  default, with `require_capability` / `require_service` dependencies, merchant
+  scope taken from the session, and a distinct-person rule for draft decisions.
+- **Machine authentication:** service tokens `pps_<id>.<secret>` resolved against
+  `source_credentials`, authorised by an explicit allowlist, with revocation and
+  digest-only storage.
+- **Seeding:** `npm run seed` (throwaway `api-seed` container, application
+  identity) creates one merchant and the analyst/reviewer/lead/maintainer plus an
+  automation credential; deterministic ids make it idempotent; refuses a non-sandbox
+  environment; `--check` inspects without writing.
+- **Schema:** one revision, `9a1c4f7b2d30`, extending `source_credentials` with
+  `kind`, `allowed_operations` and a nullable `courier_id` plus four CHECKs.
+- **Also:** a 503 `DEPENDENCY_UNAVAILABLE` handler for database outages, ten new
+  named error codes with their own statuses, `docs/AUTH.md`, and
+  `app/tools/auth_smoke.py` for a live check that needs no password.
+
+### Verified
+
+- Preflight: `doctor` 0, `doctor --db` 0, `migrate -- --check` consistent,
+  B01 45/45, B02 54/54, B03 41/41, B04 25/25, `check` 0, readiness 200.
+- `npm run check`: ruff pass, format pass, **232 pytest passed**, contract diff
+  pass.
+- B05 suites: 89 pytest tests plus 5 Node checks; all 30 acceptance scenarios have
+  a named test.
+- `npm run seed` twice: identical counts and identical password hashes; `--check`
+  reports every identity active and matching.
+- Live: `python -m app.tools.auth_smoke http://api:8000` → 7 probes, 0 failures,
+  including a `Secure` non-`HttpOnly` CSRF cookie and a generic 401 for a wrong
+  password.
+- Migration downgrade and re-upgrade both exercised on the real database.
+
+### Two defects found by running, not reading
+
+Both were caught by executing the code, which is why the batch re-ran each layer
+before and after every step:
+
+1. `GET /v1/auth/csrf` handed out a random pre-session token even when the caller
+   was already signed in, so the session-bound CSRF check rejected the very next
+   mutation. The endpoint now returns the token derived from the session when one
+   is present (found by the session-rotation test).
+2. The first revision id (`0002_service_scopes`) broke B04's migration contract,
+   which asserts `^[0-9a-z]+$`. Rather than loosen another batch's test, the
+   revision was renamed to `9a1c4f7b2d30` and the migration was downgraded and
+   re-applied — which had the side benefit of proving the downgrade path.
+
+### Deliberately not done
+
+No B06 gateway or TLS, no n8n, no frontend, no model, no workflow JSON, no
+registration, no password recovery, no multi-merchant switching, no new Docker
+service beyond the one-off seeder, no FlowForge contact, no remote push, no secret
+printed or committed.
+
+### Open, carried to B06
+
+- Browser end-to-end login cannot be verified until the HTTPS gateway exists: the
+  cookies are `Secure`. Recorded in `docs/AUTH.md` §9 rather than claimed.
+- BLK-003 (local TLS trust) must be decided before B06; BLK-005 before B07.
+- WCH-009 (FlowForge containers stopped) is unchanged and untouched.
+
+### Next session
+
+Decide BLK-003, then **B06 — gateway, local TLS and single origin**.
+
+---
+
 
 ## S-007 · 2026-12-24 · Batch B04 — Data model, migrations, invariants and indexes
 

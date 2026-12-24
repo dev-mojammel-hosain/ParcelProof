@@ -18,8 +18,14 @@ from starlette.responses import JSONResponse
 from app import __version__
 from app.api.errors import ERROR_CODES, install_error_handlers
 from app.api.health import router as health_router
+from app.api.internal import router as internal_router
+from app.auth.middleware import BrowserSecurityMiddleware
+from app.auth.router import router as auth_router
+from app.auth.sessions import SessionService
+from app.auth.throttle import LoginThrottle
 from app.config import Settings
 from app.db.engine import Database
+from app.db.session import make_session_factory
 from app.observability.logging import configure_logging
 from app.observability.trace import TraceMiddleware, current_trace_id, generate_trace_id
 
@@ -67,6 +73,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         application.state.database = Database(resolved)
+        # One session per request, created from the startup engine.
+        application.state.session_factory = make_session_factory(application.state.database.engine)
         _logger.info(
             "api.startup",
             extra={
@@ -89,14 +97,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     application.state.settings = resolved
+    # Sessions and throttling are plain objects on the app, so a test can replace
+    # them with a controlled clock without touching production behaviour.
+    application.state.session_service = SessionService(resolved)
+    application.state.login_throttle = LoginThrottle(
+        max_failures=resolved.login_max_failures,
+        window_seconds=resolved.login_window_seconds,
+        lockout_seconds=resolved.login_lockout_seconds,
+    )
 
     # Added first, so TraceMiddleware wraps it and every response — including a
     # rejected body — carries X-Trace-ID.
     application.add_middleware(RequestSizeLimitMiddleware, max_bytes=resolved.max_request_bytes)
+    # Origin and anti-forgery run before the body is bounded: a forged request is
+    # refused without reading anything.
+    application.add_middleware(BrowserSecurityMiddleware, settings=resolved)
     application.add_middleware(TraceMiddleware)
 
     install_error_handlers(application)
     application.include_router(health_router)
+    application.include_router(auth_router)
+    application.include_router(internal_router)
     return application
 
 

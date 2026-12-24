@@ -142,7 +142,46 @@ Findings are defined in `docs/ARCHITECTURE_REVIEW.md`; decisions in
 | W01 enabler B02 (Compose, PostgreSQL 18.7, five identities) | **PASS** — E-003; closes no requirement; real `audit`/`source_events`/`receipts` permission checks carried to B04 |
 | W01 enabler B03 (API skeleton, health, envelope, OpenAPI contract) | **PASS** — E-005; closes no requirement; readiness schema gate becomes binding in B04 |
 | W01 enabler B04 (28 tables, migrations, invariants, privileges) | **PASS** — E-006; supports T17; closes M-04 and M-07; the schema enables T01–T18 but verifies none |
+| W01 enabler B05 (auth, RBAC, CSRF, seeding, service scopes) | **PASS** — E-007; supports T09 and T17; closes M-12, M-13, S-12, S-14; enforces PRD §4 but verifies no acceptance test |
 | Any test skipped or waived | **No** — a skipped test is unverified (TDD §11) |
+
+## 8. B05 acceptance scenarios to tests
+
+Policy-level proofs, on test-only probes where the business route belongs to a
+later batch. None of them claims a future endpoint is verified.
+
+| # | Scenario | Test |
+|---|---|---|
+| 01 | Successful login | `test_auth_login.py::test_01_*` (2) |
+| 02 | Incorrect password | `test_02_wrong_password_is_refused_generically` |
+| 03 | Unknown user | `test_03_unknown_user_is_refused_with_the_same_answer` |
+| 04 | Disabled user | `test_04_disabled_user_cannot_sign_in` |
+| 05 | Inactive membership | `test_05_inactive_membership_cannot_sign_in` |
+| 06 | Successful logout | `test_auth_session.py::test_06_*` (2) |
+| 07 | Revoked session | `test_07_a_revoked_session_is_refused_immediately` |
+| 08 | Expired idle session | `test_08_*` (2: expiry and sliding) |
+| 09 | Expired absolute session | `test_09_an_absolute_session_expires_after_eight_hours` |
+| 10 | Session rotation after login | `test_10_session_rotates_at_login_and_the_old_token_is_dead` |
+| 11 | Missing CSRF token | `test_auth_csrf.py::test_11_*` (2: header and cookie) |
+| 12 | Invalid CSRF token | `test_12_*` (2: mismatch and cross-session) |
+| 13 | Invalid request origin | `test_13_*` (2: foreign and absent) |
+| 14 | Login throttling | `test_auth_throttle.py::test_14_*` (4) |
+| 15 | Unauthorized role access | `test_authz_matrix.py::test_15_*` (matrix walk + 2 named) |
+| 16 | Cross-merchant access denial | `test_16_*` (2) |
+| 17 | Self-approval policy denial | `test_17_*` (2) |
+| 18 | Valid service authentication | `test_service_auth.py::test_18_*` (2) |
+| 19 | Invalid service authentication | `test_19_*` (3) |
+| 20 | Revoked service credential | `test_20_a_revoked_credential_is_refused` |
+| 21 | Incorrect service scope | `test_21_*` (2) |
+| 22 | Service credential denied human approval | `test_22_a_service_credential_cannot_act_as_a_person` |
+| 23 | Browser session denied service-only operations | `test_23_a_browser_session_cannot_use_a_service_route` |
+| 24 | Secret and credential redaction | `test_auth_login.py::test_24_*` (2: response/log and stored row) |
+| 25 | Authentication error-envelope consistency | `test_25_every_auth_failure_uses_one_envelope` |
+| 26 | Idempotent identity seeding | `test_seed.py::test_26_*` (3) |
+| 27 | Cookie security attributes | `test_27_cookies_are_secure_httponly_and_samesite` |
+| 28 | Membership changes during an active session | `test_auth_session.py::test_28_*` (2) |
+| 29 | Session expiry boundary conditions | `test_29_the_boundary_is_inclusive` |
+| 30 | Authentication database failure handling | `test_auth_session.py::test_30_*` (2) |
 
 When a batch passes, update the relevant row here, add the evidence reference
 to `.parcelproof/DEVELOPMENT_LEDGER.md`, and change the batch status in

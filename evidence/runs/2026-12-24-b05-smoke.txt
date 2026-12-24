@@ -1,0 +1,8 @@
+﻿[ok] csrf issues a token: status=200
+[ok] csrf cookie is Secure and readable
+[ok] wrong password is refused generically: status=401 code=INVALID_CREDENTIALS
+[ok] a missing origin is refused: status=403 code=ORIGIN_NOT_ALLOWED
+[ok] anonymous /me is refused: status=401 code=UNAUTHENTICATED
+[ok] anonymous /internal/whoami is refused: status=401 code=SERVICE_UNAUTHENTICATED
+[ok] readiness still answers: status=200
+failures=0

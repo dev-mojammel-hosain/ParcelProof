@@ -1,12 +1,16 @@
 # DATA MODEL — ParcelProof
 
-**Batch:** B04 · **Revision:** `bcf44cc3e960` · **Schema:** `app` · **Database:** `parcelproof`
+**Batch:** B05 · **Revision:** `9a1c4f7b2d30` · **Schema:** `app` · **Database:** `parcelproof`
 
-This document describes the schema that exists after B04. The migration
-(`services/api/alembic/versions/bcf44cc3e960_initial_schema.py`) is the
-authoritative definition; this file explains *why* it is shaped that way and how
-to operate it. Business rules that belong to later batches are named as such and
-are **not** implemented here.
+This document describes the schema that exists after B05. The migrations
+(`services/api/alembic/versions/`) are the authoritative definition; this file
+explains *why* it is shaped that way and how to operate it. Business rules that
+belong to later batches are named as such and are **not** implemented here.
+
+B04 created 28 tables in `bcf44cc3e960`. B05 added no table: it extended
+`source_credentials` with the service-scope columns (`9a1c4f7b2d30`) because the
+row already carried the merchant, source, courier, secret digest and revocation
+that machine authentication needs (D-045).
 
 ---
 
@@ -87,7 +91,7 @@ erDiagram
 |---|---|---|
 | `couriers` | Carriers (global) | `courier_ref` unique |
 | `sources` | A merchant's feeds | unique (merchant, kind, name); `(merchant_id, id)` unique for scoped links |
-| `source_credentials` | Binds a source to one courier (D-015) | compound FK to `sources`; unique (merchant, label) |
+| `source_credentials` | Authenticates a machine caller (D-015, D-045) | compound FK to `sources`; unique (merchant, label); `kind` = source/automation; **non-empty `allowed_operations`**; a source credential must name its courier; no human-only operation may appear |
 | `parcels` | The row that is locked | **unique (merchant, courier, parcel_ref)**; `(merchant_id, id)` unique |
 | `imports` | One uploaded file | status vocabulary; `completed_at` set exactly when terminal |
 | `import_rows` | Staged line | unique (import, row_number); accepted rows must link an event; invalid/conflicting rows must carry a code; `parcel_ref` staged early for the pause rule (M-15) |

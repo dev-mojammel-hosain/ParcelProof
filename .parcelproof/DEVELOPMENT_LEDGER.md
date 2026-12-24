@@ -12,9 +12,9 @@ Legend: `PENDING` · `IN_PROGRESS` · `BLOCKED` · `PASS` · `FAIL`
 | B00 | Project initialization and readiness audit | P01 | — | **PASS** | E-001 |
 | B01 | Task runner, `doctor`, repository skeleton | W01 | — | **PASS** | E-002 |
 | B02 | Compose topology, PostgreSQL 18.7, five identities | W01 | — | **PASS** | E-003 |
-| B03 | API skeleton, health, error envelope, OpenAPI export | W01 | — | PENDING | — |
-| B04 | Data model, migrations, invariants and indexes | W01 | — | PENDING | — |
-| B05 | Sessions, roles, CSRF, seeded identities, service scopes | W01 | part of T17 | PENDING | — |
+| B03 | API skeleton, health, error envelope, OpenAPI export | W01 | — | **PASS** | E-005 |
+| B04 | Data model, migrations, invariants and indexes | W01 | — | **PASS** | E-006 |
+| B05 | Sessions, roles, CSRF, seeded identities, service scopes | W01 | part of T17 | **PASS** | E-007 |
 | B06 | Gateway, local TLS, single origin | W01 | — | PENDING | — |
 | B07 | n8n 3.7.6 + runners, hardening, egress probe | W01 | part of T17 | PENDING | — |
 | B08 | Fixture builder and dataset manifest | W01 | — | PENDING | — |
@@ -245,6 +245,48 @@ Legend: `PENDING` · `IN_PROGRESS` · `BLOCKED` · `PASS` · `FAIL`
 - **Evidence:** `evidence/runs/2026-12-24-b04-evidence.md`, `-b04-alembic-history.txt`,
   `-b04-schema-ddl.txt`, `-b04-inventory.txt`, `-b04-pytest.txt`,
   `-b04-tests-b0{1,2,3,4}.tap`.
+
+### E-007 · B05 — Authentication, authorization, CSRF, seeding, service scopes
+
+- **Date:** 2026-12-24
+- **Revision:** worktree based on `d258fd6` (B04); commit recorded in `git log`
+- **Status:** PASS
+- **Preflight (all re-run before touching code):** `doctor` 0, `doctor --db` 0,
+  `migrate -- --check` 0 (`head=bcf44cc3e960 applied=bcf44cc3e960`), `test:b01`
+  45/45, `test:b02` 54/54, `test:b03` 41/41, `test:b04` 25/25, `check` 0,
+  readiness 200.
+- **Commands run:**
+  - `npm run check` → `ruff check` pass, `ruff format --check` pass,
+    `pytest` **232 passed, 2 deselected**, `contract diff` **2 passed**
+  - `npm run check -- services/api/tests/test_{auth_login,auth_session,auth_csrf,auth_throttle,authz_matrix,service_auth,seed}.py`
+    → 89 tests
+  - `npm run test:b01` 45/45 · `test:b02` 54/54 · `test:b03` 41/41 ·
+    `test:b04` 25/25 · `test:b05` 5/5
+  - `npm run migrate` → `updated PARCELPROOF_EXPECTED_SCHEMA_REVISION=9a1c4f7b2d30`
+  - `npm run seed` twice → 4 users, 4 memberships, 1 merchant, 1 credential both times
+  - `npm run seed -- --check` → every identity `membership=active
+    password_matches_env=true`
+  - `python -m app.tools.auth_smoke http://api:8000` → **failures=0** (7 probes)
+  - `docker exec parcelproof-db psql …` → revision `9a1c4f7b2d30`, five
+    `source_credentials` CHECK constraints, empty-allowlist insert rejected
+    (`ck_source_credentials_scope_not_empty`)
+- **Observed schema change:** one revision, `9a1c4f7b2d30`, no new table;
+  `source_credentials` gains `kind`, `allowed_operations`, a nullable `courier_id`
+  and four CHECKs. Downgrade was exercised for real (`downgrade bcf44cc3e960`,
+  then `upgrade`), which is why the revision id changed to a hex form after the
+  first attempt: the B04 contract asserts `^[0-9a-z]+$` and the readable
+  `0002_service_scopes` id broke it. The repository convention won over the nicer
+  name.
+- **Acceptance scenarios 01–30:** all covered by named tests; the mapping is in
+  `docs/REQUIREMENTS_TRACEABILITY.md`.
+- **Records:** D-045 … D-048; DEVELOPMENT_PLAN B05 → PASS; `docs/AUTH.md` added;
+  `docs/DATA_MODEL.md` revision and credential row updated.
+- **Test updates outside the batch:** `tests/b01/dispatcher.test.mjs` (`seed` left
+  the deferred list, plus an "implemented" assertion like `check` and `migrate`).
+  No other batch's test was changed.
+- **Evidence files:** `evidence/runs/2026-12-24-b05-evidence.md`,
+  `-b05-pytest.txt`, `-b05-tests-b0{1,2,3,4,5}.tap`, `-b05-constraints.txt`,
+  `-b05-smoke.txt`, `-b05-inventory.txt`.
 
 ## Failed attempts
 

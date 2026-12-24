@@ -216,13 +216,20 @@ Milestones from SOW §3: **M1** = B14; **M2** = B21; **M3** = B29; **M4** = B30.
 
 ## Batch B05 · Sessions, roles, CSRF, seeded identities, service scopes
 
-- **WP:** W01 · **Tests:** part of T17 · **Status:** PENDING
+- **WP:** W01 · **Tests:** part of T17 · **Status:** PASS (E-007)
 - **Objective:** prove who is acting and what they may do, on the server.
 - **Depends on:** B04.
 - **Spec:** PRD §4; TDD §9; SAD §1, §5; D-012; C-05; M-12, M-13; S-12, S-14.
-- **Files:** `services/api/app/auth/*`, `app/rbac/matrix.py`,
-  `scripts/seed.py`, `services/api/tests/test_auth.py`,
-  `test_rbac_matrix.py`.
+- **Files (as built):** `services/api/app/auth/*` (`passwords`, `tokens`,
+  `sessions`, `throttle`, `cookies`, `middleware`, `policy`, `service_auth`,
+  `dependencies`, `router`), `services/api/app/api/internal.py`,
+  `services/api/app/db/session.py`, `services/api/app/tools/seed.py`,
+  `services/api/app/tools/auth_smoke.py`, `scripts/tasks/seed.mjs`,
+  `services/api/alembic/versions/9a1c4f7b2d30_service_scopes.py`,
+  `services/api/tests/{auth_support,test_auth_login,test_auth_session,test_auth_csrf,test_auth_throttle,test_authz_matrix,test_service_auth,test_seed}.py`,
+  `tests/b05/seed-task.test.mjs`, `docs/AUTH.md`.
+  The matrix lives in `app/auth/policy.py` rather than a separate `app/rbac/`
+  package: one file, one copy of PRD §4 (D-048).
 - **Tasks:**
   1. Password hashing through a maintained library, never hand-rolled.
   2. Opaque server sessions: Secure, HttpOnly, SameSite, rotated at login;
@@ -238,9 +245,12 @@ Milestones from SOW §3: **M1** = B14; **M2** = B21; **M3** = B29; **M4** = B30.
   refused; a service token is refused on `/decision`; expiry boundaries exact;
   a mutation without the CSRF token is refused.
 - **Verify:** `npm run seed`,
-  `npm run check -- services/api/tests/test_auth.py services/api/tests/test_rbac_matrix.py`.
-- **Evidence:** pytest output and the printed capability matrix.
-- **Rollback:** revert; seeding is idempotent and sandbox-guarded.
+  `npm run check -- services/api/tests/test_auth_login.py services/api/tests/test_auth_session.py services/api/tests/test_auth_csrf.py services/api/tests/test_auth_throttle.py services/api/tests/test_authz_matrix.py services/api/tests/test_service_auth.py services/api/tests/test_seed.py`,
+  `npm run test:b05`.
+- **Evidence:** E-007 — pytest output (89 B05 tests), the seeded identity
+  inventory, the live smoke run, and the privilege/constraint assertions.
+- **Rollback:** revert; seeding is idempotent and sandbox-guarded. The migration
+  downgrades cleanly (exercised in B05: `downgrade bcf44cc3e960` then `upgrade`).
 
 ---
 

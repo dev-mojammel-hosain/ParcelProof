@@ -1,0 +1,41 @@
+﻿TAP version 13
+# Subtest: seed task: --check is parsed and writes nothing on its own
+ok 1 - seed task: --check is parsed and writes nothing on its own
+  ---
+  duration_ms: 1.3868
+  type: 'test'
+  ...
+# Subtest: seed task: an unknown option is rejected with usage text
+ok 2 - seed task: an unknown option is rejected with usage text
+  ---
+  duration_ms: 0.4889
+  type: 'test'
+  ...
+# Subtest: seed task: the usage text says sandbox-only
+ok 3 - seed task: the usage text says sandbox-only
+  ---
+  duration_ms: 0.1194
+  type: 'test'
+  ...
+# Subtest: seed task: an unknown option exits 2 and prints usage
+ok 4 - seed task: an unknown option exits 2 and prints usage
+  ---
+  duration_ms: 60.3662
+  type: 'test'
+  ...
+# Subtest: seed task: help exits 0 without touching Docker
+ok 5 - seed task: help exits 0 without touching Docker
+  ---
+  duration_ms: 57.83
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 206.5004
+

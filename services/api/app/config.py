@@ -18,7 +18,7 @@ import os
 from collections.abc import Mapping
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator, model_validator
 from sqlalchemy import URL
 
 from app import __version__
@@ -51,6 +51,12 @@ FIELD_KEYS: dict[str, str] = {
     "log_level": "PARCELPROOF_LOG_LEVEL",
     "max_request_bytes": "PARCELPROOF_MAX_REQUEST_BYTES",
     "db_connect_timeout_seconds": "PARCELPROOF_DB_CONNECT_TIMEOUT_SECONDS",
+    "session_idle_minutes": "PARCELPROOF_SESSION_IDLE_MINUTES",
+    "session_absolute_hours": "PARCELPROOF_SESSION_ABSOLUTE_HOURS",
+    "allowed_origins": "API_ALLOWED_ORIGINS",
+    "login_max_failures": "PARCELPROOF_LOGIN_MAX_FAILURES",
+    "login_window_seconds": "PARCELPROOF_LOGIN_WINDOW_SECONDS",
+    "login_lockout_seconds": "PARCELPROOF_LOGIN_LOCKOUT_SECONDS",
 }
 
 
@@ -82,6 +88,31 @@ class Settings(BaseModel):
     log_level: Literal["critical", "error", "warning", "info", "debug"] = "info"
     max_request_bytes: int = Field(default=1_048_576, ge=1024)
     db_connect_timeout_seconds: int = Field(default=3, ge=1, le=60)
+
+    #: Session lifetime (TDD section 9): 30 minutes idle, 8 hours absolute.
+    session_idle_minutes: int = Field(default=30, ge=1, le=1440)
+    session_absolute_hours: int = Field(default=8, ge=1, le=168)
+    #: Browser origins allowed to send a mutation. B06 serves the desk on 8443.
+    allowed_origins: tuple[str, ...] = ("https://localhost:8443",)
+    #: Login throttling: failures inside the window trigger a temporary lockout.
+    login_max_failures: int = Field(default=5, ge=1, le=100)
+    login_window_seconds: int = Field(default=300, ge=1, le=3600)
+    login_lockout_seconds: int = Field(default=60, ge=1, le=3600)
+
+    @field_validator("allowed_origins", mode="before")
+    @classmethod
+    def _split_origins(cls, value: object) -> object:
+        """Accept a comma-separated list, which is what an env var can hold."""
+        if isinstance(value, str):
+            return tuple(item.strip().rstrip("/") for item in value.split(",") if item.strip())
+        return value
+
+    @model_validator(mode="after")
+    def _absolute_covers_idle(self) -> Settings:
+        """An absolute expiry shorter than the idle window would never be reached."""
+        if self.session_absolute_hours * 60 <= self.session_idle_minutes:
+            raise ValueError("session_absolute_hours must exceed session_idle_minutes")
+        return self
 
     # ---------------------------------------------------------------- builders
 

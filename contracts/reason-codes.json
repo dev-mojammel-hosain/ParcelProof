@@ -1,5 +1,5 @@
 {
-  "code_count": 13,
+  "code_count": 24,
   "error_codes": [
     {
       "code": "BAD_REQUEST",
@@ -10,6 +10,11 @@
       "code": "CONFLICT",
       "default_message": "The request conflicts with the current state.",
       "http_status": 409
+    },
+    {
+      "code": "CSRF_TOKEN_INVALID",
+      "default_message": "The anti-forgery token was missing or invalid.",
+      "http_status": 403
     },
     {
       "code": "DEPENDENCY_UNAVAILABLE",
@@ -32,6 +37,11 @@
       "http_status": 500
     },
     {
+      "code": "INVALID_CREDENTIALS",
+      "default_message": "The username or password is incorrect.",
+      "http_status": 401
+    },
+    {
       "code": "METHOD_NOT_ALLOWED",
       "default_message": "The method is not allowed for this resource.",
       "http_status": 405
@@ -42,6 +52,16 @@
       "http_status": 404
     },
     {
+      "code": "NO_ACTIVE_MEMBERSHIP",
+      "default_message": "This account has no active role for this merchant.",
+      "http_status": 403
+    },
+    {
+      "code": "ORIGIN_NOT_ALLOWED",
+      "default_message": "The request origin is not allowed.",
+      "http_status": 403
+    },
+    {
       "code": "PAYLOAD_TOO_LARGE",
       "default_message": "The request body is too large.",
       "http_status": 413
@@ -50,6 +70,41 @@
       "code": "SCHEMA_REVISION_MISMATCH",
       "default_message": "The database schema is not at the expected revision.",
       "http_status": 503
+    },
+    {
+      "code": "SELF_APPROVAL_FORBIDDEN",
+      "default_message": "A reviewer must be a different person from the draft author.",
+      "http_status": 403
+    },
+    {
+      "code": "SERVICE_CREDENTIAL_REVOKED",
+      "default_message": "This service credential has been revoked.",
+      "http_status": 401
+    },
+    {
+      "code": "SERVICE_SCOPE_DENIED",
+      "default_message": "This service credential is not permitted to perform that operation.",
+      "http_status": 403
+    },
+    {
+      "code": "SERVICE_UNAUTHENTICATED",
+      "default_message": "A valid service credential is required.",
+      "http_status": 401
+    },
+    {
+      "code": "SESSION_EXPIRED",
+      "default_message": "The session has expired. Sign in again.",
+      "http_status": 401
+    },
+    {
+      "code": "SESSION_REVOKED",
+      "default_message": "The session is no longer valid. Sign in again.",
+      "http_status": 401
+    },
+    {
+      "code": "TOO_MANY_ATTEMPTS",
+      "default_message": "Too many attempts. Try again later.",
+      "http_status": 429
     },
     {
       "code": "UNAUTHENTICATED",

@@ -9,6 +9,7 @@ const TASKS = [
   { name: 'down', batch: 'B02', description: 'stop the parcelproof sandbox stack', module: './tasks/down.mjs' },
   { name: 'check', batch: 'B03', description: 'lint, typecheck, contract diff, tests', module: './tasks/check.mjs' },
   { name: 'migrate', batch: 'B04', description: 'apply Alembic migrations', module: './tasks/migrate.mjs' },
+  { name: 'seed', batch: 'B05', description: 'create the sandbox identities and service credential', module: './tasks/seed.mjs' },
   { name: 'seed', batch: 'B05', description: 'load the fictional merchant and demo identities' },
   { name: 'probe-egress', batch: 'B07', description: 'prove the sandbox has no outbound access' },
   { name: 'fixtures', batch: 'B08', description: 'rebuild deterministic fixture files' },

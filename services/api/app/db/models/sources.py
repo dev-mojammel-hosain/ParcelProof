@@ -22,6 +22,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -30,6 +31,8 @@ from app.db.base import SCHEMA, Base, created_at, enum_check, external_ref, non_
 SOURCE_KINDS = ("order", "payout", "delivery", "message")
 IMPORT_STATUSES = ("staged", "processing", "completed", "failed", "rejected")
 ROW_OUTCOMES = ("pending", "accepted", "duplicate", "historical", "conflicting", "invalid")
+#: A credential authenticates either a data feed or an automation caller.
+CREDENTIAL_KINDS = ("source", "automation")
 
 
 class Courier(Base):
@@ -72,10 +75,17 @@ class Source(Base):
 
 
 class SourceCredential(Base):
-    """Binds a source to exactly one courier (D-015).
+    """Authenticates a machine caller: a feed or an automation (D-015, M-12).
 
-    Courier attribution is server-side: no CSV or request body carries a courier,
-    so this row decides it.
+    The row binds a credential to a merchant, optionally to a source and its
+    courier, and carries an explicit operation allowlist. A source credential
+    must name its courier, because courier attribution is server-side: no CSV or
+    request body carries one. An automation credential has no courier.
+
+    The allowlist is the authorization: a service principal gets exactly the
+    operations listed here and nothing else. Human-only operations are refused by
+    a check constraint, so a credential can never be issued that would approve a
+    draft.
     """
 
     __tablename__ = "source_credentials"
@@ -85,11 +95,13 @@ class SourceCredential(Base):
         PgUUID(as_uuid=True), ForeignKey(f"{SCHEMA}.merchants.id"), nullable=False
     )
     source_id: Mapped[uuid.UUID] = mapped_column(PgUUID(as_uuid=True), nullable=False)
-    courier_id: Mapped[uuid.UUID] = mapped_column(
-        PgUUID(as_uuid=True), ForeignKey(f"{SCHEMA}.couriers.id"), nullable=False
+    courier_id: Mapped[uuid.UUID | None] = mapped_column(
+        PgUUID(as_uuid=True), ForeignKey(f"{SCHEMA}.couriers.id"), nullable=True
     )
+    kind: Mapped[str] = mapped_column(Text, nullable=False, server_default="source")
     label: Mapped[str] = mapped_column(Text, nullable=False)
     secret_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    allowed_operations: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = created_at()
 
@@ -99,7 +111,17 @@ class SourceCredential(Base):
             [f"{SCHEMA}.sources.merchant_id", f"{SCHEMA}.sources.id"],
         ),
         non_empty("label"),
+        enum_check("kind", CREDENTIAL_KINDS),
         UniqueConstraint("merchant_id", "label", name="uq_source_credentials_merchant_label"),
+        # A credential with no scope could authenticate but do nothing; refuse it.
+        CheckConstraint("cardinality(allowed_operations) >= 1", name="scope_not_empty"),
+        # A source credential must name the courier it attributes to.
+        CheckConstraint("kind <> 'source' OR courier_id IS NOT NULL", name="source_has_courier"),
+        # Defence in depth: an allowlist can never contain a human-only operation.
+        CheckConstraint(
+            "NOT (allowed_operations && ARRAY['draft.decide', 'history.export']::text[])",
+            name="no_human_only_operations",
+        ),
     )
 
 
