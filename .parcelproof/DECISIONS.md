@@ -353,3 +353,64 @@ Format: **Context → Decision → Consequences → Revisit when**.
 - **Consequences:** Two deterministic inputs, testable without a model. The
   thresholds live in configuration and are shown in the UI.
 - **Revisit:** After operator validation in a future pilot (PRD §6).
+
+## D-026 · Doctor contract: exit codes, report schema and two storage thresholds
+
+- **Status:** Accepted (B01)
+- **Context:** B01 must produce a machine-readable report, fail on missing tools,
+  occupied ports and low disk, and never print a secret. The roadmap separates
+  the B01 failure rule from the B02/B07 readiness target.
+- **Decision:**
+  - Exit codes: `0` all checks pass (warnings allowed), `1` a check failed,
+    `2` usage error, unknown task or task not implemented.
+  - `schemaVersion: 1` report with a fixed top-level key order
+    (`schemaVersion, batch, generatedAt, host, tools, ports, storage, docker,
+    wsl, env, checks, summary, exitCode`). The core is a pure function over a
+    snapshot, so failure paths are tested with simulated input.
+  - Storage: **fail below 10 GiB**, **warn below 20 GiB** (the B02/B07 readiness
+    target). A 17.45 GiB host therefore exits 0 with one warning.
+  - Secrets: presence flags only (`present`, `source`), never a value; every
+    rendered output is scrubbed for known secret values.
+- **Consequences:** `npm run doctor` exits 0 on this host with two warnings
+  (storage and absent `.env`). Any change to the report shape is a contract
+  change and needs this file updated.
+- **Revisit:** If B02 needs a stricter storage gate, or a third threshold appears.
+
+## D-027 · B01 verification runs `node --test` with a glob
+
+- **Status:** Accepted (B01)
+- **Context:** Node 24.21 rejects a bare directory (`node --test tests/b01`
+  fails to resolve the path). The glob form works.
+- **Decision:** B01 tests run as `node --test "tests/b01/*.test.mjs"`, exposed as
+  `npm run test:b01`. The script is batch-scoped so it does not pre-empt B03's
+  `check` task, which will absorb it.
+- **Consequences:** No test dependency is installed; the suite uses only
+  `node:test` and `node:assert`. A future test runner can replace the script
+  without touching the tests.
+- **Revisit:** At B03, when `check` becomes the single gate.
+
+## D-028 · Docker drive is assumed to be the Windows system drive
+
+- **Status:** Proposed (B01) — confirm in B02
+- **Context:** The doctor must measure free space on the drive that holds the
+  Docker disk image. `%APPDATA%\Docker\settings-store.json` exposes no
+  data-folder or disk key on this host, so it cannot be read reliably.
+- **Decision:** Default to `SystemDrive` (`C:`) and allow
+  `PARCELPROOF_DOCKER_DRIVE` to override it. The report prints the drive it
+  measured so the assumption is visible in every run.
+- **Consequences:** The 17.45 GiB reading is attributed to `C:`, matching the
+  P01 audit. If the owner moves the disk image to `D:`, only the variable changes.
+- **Revisit:** At B02 when the storage shortfall (BLK-001) is resolved.
+
+## D-029 · Port availability is probed with a momentary loopback bind
+
+- **Status:** Accepted (B01)
+- **Context:** B01 must report whether 8443, 5678 and 5432 are available. No
+  cross-platform, dependency-free way exists to read the socket table reliably.
+- **Decision:** Bind each port exclusively on `127.0.0.1` and release it
+  immediately. No listener persists and nothing is written to disk.
+- **Consequences:** A port held by another process reports `available: false`
+  and fails the check. The probe touches loopback only and never a public
+  interface.
+- **Revisit:** If a future environment forbids even a momentary bind, swap the
+  probe for an OS socket-table read behind the same interface.

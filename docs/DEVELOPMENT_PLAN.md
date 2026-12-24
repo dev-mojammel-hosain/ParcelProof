@@ -100,7 +100,7 @@ Milestones from SOW §3: **M1** = B14; **M2** = B21; **M3** = B29; **M4** = B30.
 
 ## Batch B01 · Task runner, `doctor` and repository skeleton
 
-- **WP:** W01 · **Tests:** — · **Status:** PENDING
+- **WP:** W01 · **Tests:** — · **Status:** **PASS** (evidence E-002, 2026-12-24)
 - **Objective:** one cross-platform entry point and an honest environment report.
 - **Depends on:** B00.
 - **Spec:** TDD §1.3; SOW W01; AGENTS §5; D-007.

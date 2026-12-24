@@ -10,7 +10,7 @@ Legend: `PENDING` · `IN_PROGRESS` · `BLOCKED` · `PASS` · `FAIL`
 | Batch | Name | WP | Tests | Status | Evidence |
 |---|---|---|---|---|---|
 | B00 | Project initialization and readiness audit | P01 | — | **PASS** | E-001 |
-| B01 | Task runner, `doctor`, repository skeleton | W01 | — | PENDING | — |
+| B01 | Task runner, `doctor`, repository skeleton | W01 | — | **PASS** | E-002 |
 | B02 | Compose topology, PostgreSQL 18.7, five identities | W01 | — | PENDING | — |
 | B03 | API skeleton, health, error envelope, OpenAPI export | W01 | — | PENDING | — |
 | B04 | Data model, migrations, invariants and indexes | W01 | — | PENDING | — |
@@ -63,6 +63,34 @@ Legend: `PENDING` · `IN_PROGRESS` · `BLOCKED` · `PASS` · `FAIL`
 - **Not done, by instruction:** no application logic, no workflows, no model
   training, no dependency installation, no container start, no remote.
 - **Result:** PASS — baseline documentation exists and is committed locally.
+
+### E-002 · B01 — Task runner, `doctor`, repository skeleton
+
+- **Date:** 2026-12-24
+- **Revision:** B01 commit on `main` (see `git log --oneline`)
+- **Commands run and exit codes:**
+  - `npm run doctor` → **0** (10 pass, 2 warn, 0 fail, 1 info)
+  - `npm run doctor -- --json` → **0** (JSON after the npm banner)
+  - `npm run --silent doctor -- --json` → **0** (parses: schemaVersion 1, batch B01)
+  - `npm run --silent doctor -- --json --out evidence/runs/2026-12-24-b01-doctor.json` → **0**
+  - `node scripts/task.mjs not-a-real-task` → **2** (unknown task + usage)
+  - `node scripts/task.mjs up` → **2** (not implemented, batch B02)
+  - `npm run --silent up` → **2**; `npm run --silent check` → **2** (batch B03)
+  - `npm run test:b01` → **0** (47 tests, 47 pass, 0 fail, 0 skipped)
+  - `node scripts/task.mjs help` → **0**; no arguments → **2**
+- **Red phase:** 29 tests, 1 pass, 28 fail before implementation; 47/47 after.
+- **Observed:** `C:` 17.45 GiB free → `storage` warn against the 20 GiB B02/B07
+  readiness target while passing the 10 GiB B01 failure rule. Ports 8443, 5678
+  and 5432 free. Five FlowForge containers seen and left untouched. 15 secrets
+  listed as absent, presence flags only, no value field.
+- **Files created:** `package.json`, `.editorconfig`, `.env.example`,
+  `scripts/task.mjs`, `scripts/lib/{commands,env-file,probe,doctor-core}.mjs`,
+  `scripts/tasks/doctor.mjs`, `tests/b01/{dispatcher,doctor-core,doctor-cli,env-example}.test.mjs`,
+  `tests/b01/helpers/snapshot.mjs`,
+  `evidence/runs/2026-12-24-b01-{doctor.json,exit-codes.md,tests.tap}`.
+- **Not done, by instruction:** no dependency install, no image pull, no
+  container start, no n8n workflow, no change to FlowForge or the frozen specs.
+- **Result:** PASS — all five B01 acceptance criteria verified with recorded output.
 
 ## Failed attempts
 

@@ -11,9 +11,9 @@ approved.
 The specification set in this repository calls the same product
 **Courier Dispute Desk**. Both names refer to this project.
 
-> **Status: Phase P01 complete — baseline documents only.**
-> No application code, database, workflow, model or container exists yet.
-> The implementation is planned in `docs/DEVELOPMENT_PLAN.md`.
+> **Status: B01 complete — task runner and environment doctor.**
+> No application service, database, workflow, model or container exists yet.
+> Batches B02–B30 are planned in `docs/DEVELOPMENT_PLAN.md`.
 
 ---
 
@@ -33,6 +33,10 @@ The specification set in this repository calls the same product
 | `docs/DEVELOPMENT_PLAN.md` | 31 dependency-ordered development batches |
 | `docs/REQUIREMENTS_TRACEABILITY.md` | R01–R12 → T01–T18 → W01–W08 → batches |
 | `.parcelproof/` | Project state, ledger, decisions, blockers, session log |
+| `scripts/task.mjs` | Cross-platform task runner; `doctor` implemented in B01 |
+| `tests/b01/` | 47 task-runner and environment checks (`node:test`, no dependencies) |
+| `evidence/runs/` | Sanitised run evidence: doctor JSON, exit codes, TAP output |
+| `package.json` | Script aliases only — no runtime dependencies |
 
 The four specification documents, the PDF and the zip are **frozen baseline
 D01** and are never edited.
@@ -99,18 +103,24 @@ database or port with FlowForge or any other project on this host.
 | Verification | W07 | Concurrency, performance, ML, security, outage suites | Pending |
 | Handover | W08 | Clean install, restore rehearsal, walkthrough, evidence index | Pending |
 
-## Getting started (after B01)
+## Getting started
+
+Available now (B01):
 
 ```powershell
-node scripts/task.mjs doctor     # environment report, prints no secrets
-node scripts/task.mjs up         # start the sandbox stack
-node scripts/task.mjs migrate    # apply database migrations
-node scripts/task.mjs seed       # load the fictional merchant and demo identities
-node scripts/task.mjs check      # lint, typecheck and run tests
+npm run doctor                        # environment and port report, no secrets
+npm run --silent doctor -- --json     # same, machine-readable
+npm run test:b01                      # 47 task-runner checks
 ```
 
-These commands are created by batch **B01** and **B02** in
-`docs/DEVELOPMENT_PLAN.md`. They do not exist yet.
+Exit codes: `0` all checks pass, `1` a check failed, `2` usage error or task not
+implemented. Every other task (`up`, `migrate`, `seed`, `check`, …) exits 2 and
+names the batch that will implement it.
+
+`doctor` reports tools, the three required ports, free space on the Docker
+drive, the containers it can see, and whether each secret is set — never a
+value. It fails below 10 GiB free and warns below the 20 GiB readiness target
+for B02 and B07.
 
 ## Documentation map
 

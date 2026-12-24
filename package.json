@@ -1,0 +1,30 @@
+{
+  "name": "parcelproof",
+  "version": "0.0.0",
+  "private": true,
+  "description": "ParcelProof — local-first cash-on-delivery dispute desk (sandbox)",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "doctor": "node scripts/task.mjs doctor",
+    "up": "node scripts/task.mjs up",
+    "down": "node scripts/task.mjs down",
+    "check": "node scripts/task.mjs check",
+    "migrate": "node scripts/task.mjs migrate",
+    "seed": "node scripts/task.mjs seed",
+    "probe-egress": "node scripts/task.mjs probe-egress",
+    "fixtures": "node scripts/task.mjs fixtures",
+    "workflows": "node scripts/task.mjs workflows",
+    "e2e": "node scripts/task.mjs e2e",
+    "replay": "node scripts/task.mjs replay",
+    "perf": "node scripts/task.mjs perf",
+    "scan": "node scripts/task.mjs scan",
+    "heartbeat": "node scripts/task.mjs heartbeat",
+    "demo": "node scripts/task.mjs demo",
+    "backup": "node scripts/task.mjs backup",
+    "restore-check": "node scripts/task.mjs restore-check",
+    "test:b01": "node --test \"tests/b01/*.test.mjs\""
+  }
+}

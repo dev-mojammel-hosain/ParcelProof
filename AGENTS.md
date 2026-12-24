@@ -108,18 +108,20 @@ with what changed, what was verified and what is next. Never leave a batch in
 ## 5. Commands that will exist (created by batch B01 and later)
 
 ```
-npm run doctor          # environment report, no secrets
-npm run up              # start the sandbox stack
-npm run migrate         # apply Alembic migrations
-npm run seed            # load the fictional merchant and demo identities
-npm run workflows       # validate/import sanitized n8n exports
-npm run check           # lint, typecheck, unit + contract tests
-npm run demo            # reference walkthrough driver
-npm run backup          # consistent dump of both databases
-npm run restore-check   # restore into an isolated copy and reconcile
+npm run doctor          # environment report, no secrets      AVAILABLE since B01
+npm run test:b01        # B01 task-runner checks (47)          AVAILABLE since B01
+npm run up              # start the sandbox stack              B02, exits 2 until then
+npm run migrate         # apply Alembic migrations             B04
+npm run seed            # load the fictional merchant and demo identities  B05
+npm run workflows       # validate/import sanitized n8n exports B14
+npm run check           # lint, typecheck, unit + contract tests B03
+npm run demo            # reference walkthrough driver         B30
+npm run backup          # consistent dump of both databases     B30
+npm run restore-check   # restore into an isolated copy        B30
 ```
 
-Until a command exists, do not document it as available.
+A task that is not implemented exits 2 and names the batch that owns it. Until a
+command is implemented, do not document it as available.
 
 ## 6. Out of scope for the baseline
 

@@ -138,6 +138,7 @@ Findings are defined in `docs/ARCHITECTURE_REVIEW.md`; decisions in
 | T01–T18 executed | **None** — all PENDING |
 | D02–D05 delivered | **None** — all PENDING |
 | D01 delivered | **PASS** — baseline committed (E-001) |
+| W01 enabler B01 (task runner, `doctor`) | **PASS** — E-002; closes no requirement |
 | Any test skipped or waived | **No** — a skipped test is unverified (TDD §11) |
 
 When a batch passes, update the relevant row here, add the evidence reference

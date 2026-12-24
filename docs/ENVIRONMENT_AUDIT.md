@@ -180,4 +180,29 @@ Nothing on this list requires a global installation.
 **Overall:** implementation can start at **B01** immediately, because B01 needs
 only Node and git. B02 onwards is gated on BLK-001 and BLK-003.
 
+---
+
+## 10. B01 recheck (2026-12-24)
+
+`npm run doctor` measured the live values again. No installation, pull or
+container change was made.
+
+| Measurement | P01 audit | B01 recheck |
+|---|---|---|
+| Free space on `C:` (Docker drive) | 17.47 GB | **17.45 GiB** |
+| Required ports 8443 / 5678 / 5432 | free | free |
+| Containers visible | 5 FlowForge | 5 FlowForge, all `project flowforge` |
+| Docker server / Compose | 29.10.2 / v5.8.1 | 29.10.2 / 5.8.1 |
+| Total RAM / free at probe | 15.84 GB / 3.53 GB | 16221 MiB / 4745 MiB |
+
+**Storage verdict unchanged.** 17.45 GiB passes the B01 failure rule (below
+10 GiB fails) and is **2.55 GiB short** of the 20 GiB readiness target for B02
+and B07. BLK-001 stays open. The doctor now measures this on every run, so the
+shortfall is visible in each report rather than only in this document.
+
+Docker Desktop's `settings-store.json` on this host exposes no data-folder key,
+so the doctor attributes free space to `SystemDrive` (`C:`) unless
+`PARCELPROOF_DOCKER_DRIVE` is set (D-028). If the disk image is moved to `D:`,
+set that variable and re-measure.
+
 

@@ -1,0 +1,292 @@
+﻿TAP version 13
+# Subtest: dispatcher: no arguments is a usage error with exit 2
+ok 1 - dispatcher: no arguments is a usage error with exit 2
+  ---
+  duration_ms: 77.0768
+  type: 'test'
+  ...
+# Subtest: dispatcher: help exits 0 and lists tasks with their batch
+ok 2 - dispatcher: help exits 0 and lists tasks with their batch
+  ---
+  duration_ms: 55.0274
+  type: 'test'
+  ...
+# Subtest: dispatcher: an unknown task exits 2 and names the task
+ok 3 - dispatcher: an unknown task exits 2 and names the task
+  ---
+  duration_ms: 86.128
+  type: 'test'
+  ...
+# Subtest: dispatcher: deferred task "up" exits 2 and names batch B02
+ok 4 - dispatcher: deferred task "up" exits 2 and names batch B02
+  ---
+  duration_ms: 149.4564
+  type: 'test'
+  ...
+# Subtest: dispatcher: deferred task "down" exits 2 and names batch B02
+ok 5 - dispatcher: deferred task "down" exits 2 and names batch B02
+  ---
+  duration_ms: 80.3833
+  type: 'test'
+  ...
+# Subtest: dispatcher: deferred task "check" exits 2 and names batch B03
+ok 6 - dispatcher: deferred task "check" exits 2 and names batch B03
+  ---
+  duration_ms: 70.9921
+  type: 'test'
+  ...
+# Subtest: dispatcher: deferred task "migrate" exits 2 and names batch B04
+ok 7 - dispatcher: deferred task "migrate" exits 2 and names batch B04
+  ---
+  duration_ms: 77.6505
+  type: 'test'
+  ...
+# Subtest: dispatcher: deferred task "seed" exits 2 and names batch B05
+ok 8 - dispatcher: deferred task "seed" exits 2 and names batch B05
+  ---
+  duration_ms: 68.7508
+  type: 'test'
+  ...
+# Subtest: dispatcher: deferred task "probe-egress" exits 2 and names batch B07
+ok 9 - dispatcher: deferred task "probe-egress" exits 2 and names batch B07
+  ---
+  duration_ms: 66.4696
+  type: 'test'
+  ...
+# Subtest: dispatcher: deferred task "fixtures" exits 2 and names batch B08
+ok 10 - dispatcher: deferred task "fixtures" exits 2 and names batch B08
+  ---
+  duration_ms: 67.2934
+  type: 'test'
+  ...
+# Subtest: dispatcher: deferred task "workflows" exits 2 and names batch B14
+ok 11 - dispatcher: deferred task "workflows" exits 2 and names batch B14
+  ---
+  duration_ms: 70.9921
+  type: 'test'
+  ...
+# Subtest: dispatcher: deferred task "e2e" exits 2 and names batch B18
+ok 12 - dispatcher: deferred task "e2e" exits 2 and names batch B18
+  ---
+  duration_ms: 69.9447
+  type: 'test'
+  ...
+# Subtest: dispatcher: deferred task "replay" exits 2 and names batch B25
+ok 13 - dispatcher: deferred task "replay" exits 2 and names batch B25
+  ---
+  duration_ms: 95.4746
+  type: 'test'
+  ...
+# Subtest: dispatcher: deferred task "perf" exits 2 and names batch B27
+ok 14 - dispatcher: deferred task "perf" exits 2 and names batch B27
+  ---
+  duration_ms: 79.6404
+  type: 'test'
+  ...
+# Subtest: dispatcher: deferred task "scan" exits 2 and names batch B28
+ok 15 - dispatcher: deferred task "scan" exits 2 and names batch B28
+  ---
+  duration_ms: 67.5869
+  type: 'test'
+  ...
+# Subtest: dispatcher: deferred task "heartbeat" exits 2 and names batch B29
+ok 16 - dispatcher: deferred task "heartbeat" exits 2 and names batch B29
+  ---
+  duration_ms: 68.694
+  type: 'test'
+  ...
+# Subtest: dispatcher: deferred task "demo" exits 2 and names batch B30
+ok 17 - dispatcher: deferred task "demo" exits 2 and names batch B30
+  ---
+  duration_ms: 65.1775
+  type: 'test'
+  ...
+# Subtest: dispatcher: deferred task "backup" exits 2 and names batch B30
+ok 18 - dispatcher: deferred task "backup" exits 2 and names batch B30
+  ---
+  duration_ms: 58.5021
+  type: 'test'
+  ...
+# Subtest: dispatcher: deferred task "restore-check" exits 2 and names batch B30
+ok 19 - dispatcher: deferred task "restore-check" exits 2 and names batch B30
+  ---
+  duration_ms: 60.4185
+  type: 'test'
+  ...
+# Subtest: dispatcher: a leading -- separator is ignored
+ok 20 - dispatcher: a leading -- separator is ignored
+  ---
+  duration_ms: 71.4224
+  type: 'test'
+  ...
+# Subtest: doctor CLI: --json exits 0 and emits parseable JSON
+ok 21 - doctor CLI: --json exits 0 and emits parseable JSON
+  ---
+  duration_ms: 1486.7515
+  type: 'test'
+  ...
+# Subtest: doctor CLI: text output exits 0 and is human readable
+ok 22 - doctor CLI: text output exits 0 and is human readable
+  ---
+  duration_ms: 1204.4367
+  type: 'test'
+  ...
+# Subtest: doctor CLI: the injected secret marker never appears in output
+ok 23 - doctor CLI: the injected secret marker never appears in output
+  ---
+  duration_ms: 2380.5391
+  type: 'test'
+  ...
+# Subtest: doctor CLI: presence flags are reported without the value
+ok 24 - doctor CLI: presence flags are reported without the value
+  ---
+  duration_ms: 1158.0721
+  type: 'test'
+  ...
+# Subtest: doctor CLI: --out writes the same redacted JSON to disk
+ok 25 - doctor CLI: --out writes the same redacted JSON to disk
+  ---
+  duration_ms: 1227.3251
+  type: 'test'
+  ...
+# Subtest: doctor CLI: an unknown option exits 2 with usage
+ok 26 - doctor CLI: an unknown option exits 2 with usage
+  ---
+  duration_ms: 112.9864
+  type: 'test'
+  ...
+# Subtest: doctor CLI: --out without a path exits 2
+ok 27 - doctor CLI: --out without a path exits 2
+  ---
+  duration_ms: 69.8316
+  type: 'test'
+  ...
+# Subtest: doctor core: a healthy host passes with exit 0
+ok 28 - doctor core: a healthy host passes with exit 0
+  ---
+  duration_ms: 1.9722
+  type: 'test'
+  ...
+# Subtest: doctor core: a missing required tool fails with exit 1 and names the tool
+ok 29 - doctor core: a missing required tool fails with exit 1 and names the tool
+  ---
+  duration_ms: 0.5837
+  type: 'test'
+  ...
+# Subtest: doctor core: a missing advisory tool warns but still exits 0
+ok 30 - doctor core: a missing advisory tool warns but still exits 0
+  ---
+  duration_ms: 0.4339
+  type: 'test'
+  ...
+# Subtest: doctor core: an occupied port fails with exit 1 and names the port
+ok 31 - doctor core: an occupied port fails with exit 1 and names the port
+  ---
+  duration_ms: 0.3388
+  type: 'test'
+  ...
+# Subtest: doctor core: free space below 10 GiB fails with exit 1 (B01 failure rule)
+ok 32 - doctor core: free space below 10 GiB fails with exit 1 (B01 failure rule)
+  ---
+  duration_ms: 0.5196
+  type: 'test'
+  ...
+# Subtest: doctor core: 10-20 GiB warns about the B02/B07 readiness target but exits 0
+ok 33 - doctor core: 10-20 GiB warns about the B02/B07 readiness target but exits 0
+  ---
+  duration_ms: 0.4685
+  type: 'test'
+  ...
+# Subtest: doctor core: free space at or above 20 GiB passes with no storage warning
+ok 34 - doctor core: free space at or above 20 GiB passes with no storage warning
+  ---
+  duration_ms: 0.3647
+  type: 'test'
+  ...
+# Subtest: doctor core: an unreachable Docker daemon fails with exit 1
+ok 35 - doctor core: an unreachable Docker daemon fails with exit 1
+  ---
+  duration_ms: 0.3941
+  type: 'test'
+  ...
+# Subtest: doctor core: JSON is byte-stable for identical input
+ok 36 - doctor core: JSON is byte-stable for identical input
+  ---
+  duration_ms: 1.5417
+  type: 'test'
+  ...
+# Subtest: doctor core: top-level JSON keys keep their contract order
+ok 37 - doctor core: top-level JSON keys keep their contract order
+  ---
+  duration_ms: 0.4077
+  type: 'test'
+  ...
+# Subtest: doctor core: summary counts match the checks array
+ok 38 - doctor core: summary counts match the checks array
+  ---
+  duration_ms: 0.2043
+  type: 'test'
+  ...
+# Subtest: doctor core: secret values are never present in the report object
+ok 39 - doctor core: secret values are never present in the report object
+  ---
+  duration_ms: 0.1539
+  type: 'test'
+  ...
+# Subtest: doctor core: a leaked secret value is removed from JSON and text output
+ok 40 - doctor core: a leaked secret value is removed from JSON and text output
+  ---
+  duration_ms: 1.455
+  type: 'test'
+  ...
+# Subtest: doctor core: redaction ignores empty and very short values
+ok 41 - doctor core: redaction ignores empty and very short values
+  ---
+  duration_ms: 0.4287
+  type: 'test'
+  ...
+# Subtest: .env.example: every non-comment line is KEY=value
+ok 42 - .env.example: every non-comment line is KEY=value
+  ---
+  duration_ms: 3.2105
+  type: 'test'
+  ...
+# Subtest: .env.example: every sensitive key exists and holds a placeholder
+ok 43 - .env.example: every sensitive key exists and holds a placeholder
+  ---
+  duration_ms: 0.8592
+  type: 'test'
+  ...
+# Subtest: .env.example: no value looks like a real high-entropy secret
+ok 44 - .env.example: no value looks like a real high-entropy secret
+  ---
+  duration_ms: 0.6742
+  type: 'test'
+  ...
+# Subtest: .env.example: required non-secret defaults are present
+ok 45 - .env.example: required non-secret defaults are present
+  ---
+  duration_ms: 0.236
+  type: 'test'
+  ...
+# Subtest: .env.example: covers every service group the plan names
+ok 46 - .env.example: covers every service group the plan names
+  ---
+  duration_ms: 0.2361
+  type: 'test'
+  ...
+# Subtest: .gitignore: .env is ignored but .env.example is kept
+ok 47 - .gitignore: .env is ignored but .env.example is kept
+  ---
+  duration_ms: 0.7217
+  type: 'test'
+  ...
+1..47
+# tests 47
+# suites 0
+# pass 47
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 7759.5577

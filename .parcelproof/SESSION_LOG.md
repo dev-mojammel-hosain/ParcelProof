@@ -5,6 +5,79 @@ new entry if something was wrong.
 
 ---
 
+## S-002 · 2026-12-24 · Batch B01 — Task runner, `doctor`, repository skeleton
+
+**Operator:** Cline · **Mode:** implement one batch, read-only host inspection
+**Batch:** B01 (W01) · **Result:** **PASS** (evidence E-002)
+
+### Inputs read
+
+`AGENTS.md`, `ParcelProof-Roadmap.md` (new, untracked at session start),
+`.parcelproof/{PROJECT_STATE,DEVELOPMENT_LEDGER,BLOCKERS}.md`, the B01 section
+of `docs/DEVELOPMENT_PLAN.md`, and `.parcelproof/DECISIONS.md` for D-007.
+
+### Method
+
+Tests first (TDD §1.4). Wrote four suites with simulated snapshots, ran them to
+confirm the red phase (**29 tests, 1 pass, 28 fail**), then implemented until
+green (**47 tests, 47 pass**).
+
+### Files created
+
+- `package.json` — script aliases only, no dependencies, `engines.node >= 24`
+- `.editorconfig`, `.env.example` (15 secret placeholders, no real values)
+- `scripts/task.mjs` — dispatcher: 17 tasks, `doctor` implemented, 16 deferred
+- `scripts/lib/commands.mjs`, `env-file.mjs`, `probe.mjs`, `doctor-core.mjs`
+- `scripts/tasks/doctor.mjs`
+- `tests/b01/{dispatcher,doctor-core,doctor-cli,env-example}.test.mjs` + `helpers/snapshot.mjs`
+- `evidence/runs/2026-12-24-b01-{doctor.json,exit-codes.md,tests.tap}`
+
+### Verification (exit codes checked immediately after each command)
+
+| Command | Exit | Result |
+|---|---|---|
+| `npm run doctor` | 0 | 10 pass, 2 warn, 0 fail, 1 info |
+| `npm run doctor -- --json` | 0 | JSON after npm banner |
+| `npm run --silent doctor -- --json` | 0 | parses: schemaVersion 1, batch B01 |
+| `node scripts/task.mjs not-a-real-task` | 2 | unknown task + usage |
+| `node scripts/task.mjs up` | 2 | not implemented, batch B02 |
+| `npm run --silent up` / `--silent check` | 2 | same, batches B02 / B03 |
+| `npm run test:b01` | 0 | 47 tests, 47 pass, 0 skipped |
+
+### Findings
+
+- `C:` measured **17.45 GiB free**: passes the 10 GiB B01 failure rule, warns
+  against the 20 GiB B02/B07 readiness target. BLK-001 is unchanged and still
+  blocks B02.
+- Node 24.21 rejects a bare directory for `--test`; the glob form is required
+  (D-027).
+- Docker Desktop's `settings-store.json` exposes no data-folder key, so the
+  measured drive defaults to `SystemDrive` with a `PARCELPROOF_DOCKER_DRIVE`
+  override (D-028, proposed).
+- Five FlowForge containers and their images were listed read-only and left
+  untouched. No image pulled, no container started, no dependency installed.
+- `npm run doctor -- --json` prints the npm banner before the JSON; machine
+  parsing needs `npm run --silent doctor -- --json`.
+
+### Decisions raised
+
+D-026 (doctor contract: exit codes, schema, two storage thresholds, presence-only
+secrets), D-027 (test glob), D-028 (Docker drive assumption, proposed),
+D-029 (momentary loopback bind for port availability).
+
+### Not done, by instruction
+
+No dependency installation, no image pull, no container start or stop, no n8n
+workflow generation, no change to FlowForge, no edit to the frozen specification
+documents, no B02 work.
+
+### Next session
+
+**B02 — Compose topology, PostgreSQL 18.7 and five identities**, after BLK-001
+is cleared (2.55 GiB shortfall) or the Docker disk image is moved to `D:`.
+
+---
+
 ## S-001 · 2026-12-24 · Phase P01 — Project initialization and readiness audit
 
 **Operator:** principal architect / n8n engineer / ML engineer / technical lead
