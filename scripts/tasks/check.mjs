@@ -92,8 +92,13 @@ function report(name, result) {
 function stepsFor(options) {
   const steps = [];
   if (options.mode === 'lint' || options.mode === 'all') {
-    steps.push({ name: 'ruff check', args: ['ruff', 'check', 'app', 'tests'], noDeps: true });
-    steps.push({ name: 'ruff format --check', args: ['ruff', 'format', '--check', 'app', 'tests'], noDeps: true });
+    // `alembic` is linted too: a revision is code and is reviewed like code.
+    steps.push({ name: 'ruff check', args: ['ruff', 'check', 'app', 'tests', 'alembic'], noDeps: true });
+    steps.push({
+      name: 'ruff format --check',
+      args: ['ruff', 'format', '--check', 'app', 'tests', 'alembic'],
+      noDeps: true,
+    });
   }
   if (options.mode === 'tests' || options.mode === 'all') {
     steps.push({

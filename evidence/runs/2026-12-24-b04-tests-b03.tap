@@ -1,0 +1,256 @@
+TAP version 13
+# Subtest: the default run is the whole gate
+ok 1 - the default run is the whole gate
+  ---
+  duration_ms: 2.2571
+  type: 'test'
+  ...
+# Subtest: each selector narrows the gate
+ok 2 - each selector narrows the gate
+  ---
+  duration_ms: 0.2016
+  type: 'test'
+  ...
+# Subtest: a bare path means "run these tests"
+ok 3 - a bare path means "run these tests"
+  ---
+  duration_ms: 0.2674
+  type: 'test'
+  ...
+# Subtest: container paths are mapped from the repository layout
+ok 4 - container paths are mapped from the repository layout
+  ---
+  duration_ms: 0.1353
+  type: 'test'
+  ...
+# Subtest: an unknown option is rejected
+ok 5 - an unknown option is rejected
+  ---
+  duration_ms: 0.4675
+  type: 'test'
+  ...
+# Subtest: the task runner reports usage misuse with exit code 2
+ok 6 - the task runner reports usage misuse with exit code 2
+  ---
+  duration_ms: 88.6297
+  type: 'test'
+  ...
+# Subtest: check is implemented and no longer reported as not implemented
+ok 7 - check is implemented and no longer reported as not implemented
+  ---
+  duration_ms: 67.637
+  type: 'test'
+  ...
+# Subtest: the project declares exactly the api and db services by default
+ok 8 - the project declares exactly the api and db services by default
+  ---
+  duration_ms: 1.5858
+  type: 'test'
+  ...
+# Subtest: the api runs the locally built image
+ok 9 - the api runs the locally built image
+  ---
+  duration_ms: 0.2046
+  type: 'test'
+  ...
+# Subtest: the api publishes no host port
+ok 10 - the api publishes no host port
+  ---
+  duration_ms: 0.148
+  type: 'test'
+  ...
+# Subtest: the api sits on the internal network only
+ok 11 - the api sits on the internal network only
+  ---
+  duration_ms: 0.1291
+  type: 'test'
+  ...
+# Subtest: the api waits for a healthy database
+ok 12 - the api waits for a healthy database
+  ---
+  duration_ms: 0.1361
+  type: 'test'
+  ...
+# Subtest: the api is health-checked and hardened
+ok 13 - the api is health-checked and hardened
+  ---
+  duration_ms: 0.2486
+  type: 'test'
+  ...
+# Subtest: the api receives its configuration from the environment, never the file
+ok 14 - the api receives its configuration from the environment, never the file
+  ---
+  duration_ms: 0.1768
+  type: 'test'
+  ...
+# Subtest: the test runner is opt-in behind the test profile
+ok 15 - the test runner is opt-in behind the test profile
+  ---
+  duration_ms: 0.1247
+  type: 'test'
+  ...
+# Subtest: the test runner mounts the source and contracts read-only
+ok 16 - the test runner mounts the source and contracts read-only
+  ---
+  duration_ms: 11.0587
+  type: 'test'
+  ...
+# Subtest: both contract files are committed and parse as JSON
+ok 17 - both contract files are committed and parse as JSON
+  ---
+  duration_ms: 1.9631
+  type: 'test'
+  ...
+# Subtest: the OpenAPI document is canonical and reproducible
+ok 18 - the OpenAPI document is canonical and reproducible
+  ---
+  duration_ms: 0.6216
+  type: 'test'
+  ...
+# Subtest: the reason-code document is canonical and reproducible
+ok 19 - the reason-code document is canonical and reproducible
+  ---
+  duration_ms: 0.302
+  type: 'test'
+  ...
+# Subtest: the document identifies the service and version
+ok 20 - the document identifies the service and version
+  ---
+  duration_ms: 0.197
+  type: 'test'
+  ...
+# Subtest: exactly the two health routes are documented
+ok 21 - exactly the two health routes are documented
+  ---
+  duration_ms: 1.2999
+  type: 'test'
+  ...
+# Subtest: no probe or internal route leaks into the contract
+ok 22 - no probe or internal route leaks into the contract
+  ---
+  duration_ms: 0.3272
+  type: 'test'
+  ...
+# Subtest: the error envelope is part of the documented schema
+ok 23 - the error envelope is part of the documented schema
+  ---
+  duration_ms: 0.261
+  type: 'test'
+  ...
+# Subtest: readiness documents a 503 response that references the envelope
+ok 24 - readiness documents a 503 response that references the envelope
+  ---
+  duration_ms: 0.392
+  type: 'test'
+  ...
+# Subtest: every documented error status has a stable reason code
+ok 25 - every documented error status has a stable reason code
+  ---
+  duration_ms: 0.41
+  type: 'test'
+  ...
+# Subtest: business reason codes stay empty until the reconciliation rules land
+ok 26 - business reason codes stay empty until the reconciliation rules land
+  ---
+  duration_ms: 0.3943
+  type: 'test'
+  ...
+# Subtest: no contract file contains a credential, DSN or userinfo
+ok 27 - no contract file contains a credential, DSN or userinfo
+  ---
+  duration_ms: 0.2977
+  type: 'test'
+  ...
+# Subtest: the base image is pinned by digest, never a floating tag
+ok 28 - the base image is pinned by digest, never a floating tag
+  ---
+  duration_ms: 5.2019
+  type: 'test'
+  ...
+# Subtest: the publisher digest matches the pinned dependency decision (D-004)
+ok 29 - the publisher digest matches the pinned dependency decision (D-004)
+  ---
+  duration_ms: 0.3017
+  type: 'test'
+  ...
+# Subtest: the runtime user is unprivileged
+ok 30 - the runtime user is unprivileged
+  ---
+  duration_ms: 0.31
+  type: 'test'
+  ...
+# Subtest: there is a separate test stage used by the check task
+ok 31 - there is a separate test stage used by the check task
+  ---
+  duration_ms: 0.1642
+  type: 'test'
+  ...
+# Subtest: pip installs without leaving a cache in the layer
+ok 32 - pip installs without leaving a cache in the layer
+  ---
+  duration_ms: 0.2467
+  type: 'test'
+  ...
+# Subtest: the image carries no secret
+ok 33 - the image carries no secret
+  ---
+  duration_ms: 0.2535
+  type: 'test'
+  ...
+# Subtest: the build context excludes .env and caches
+ok 34 - the build context excludes .env and caches
+  ---
+  duration_ms: 0.2589
+  type: 'test'
+  ...
+# Subtest: the Python requirement matches the image interpreter
+ok 35 - the Python requirement matches the image interpreter
+  ---
+  duration_ms: 0.1544
+  type: 'test'
+  ...
+# Subtest: every runtime dependency is pinned to an exact version
+ok 36 - every runtime dependency is pinned to an exact version
+  ---
+  duration_ms: 0.551
+  type: 'test'
+  ...
+# Subtest: .env exists and supplies the sensitive values
+ok 37 - .env exists and supplies the sensitive values
+  ---
+  duration_ms: 1.5276
+  type: 'test'
+  ...
+# Subtest: no real secret value appears in the API source, contracts or infrastructure
+ok 38 - no real secret value appears in the API source, contracts or infrastructure
+  ---
+  duration_ms: 18.1052
+  type: 'test'
+  ...
+# Subtest: no .env file was copied into the API build context
+ok 39 - no .env file was copied into the API build context
+  ---
+  duration_ms: 2.3601
+  type: 'test'
+  ...
+# Subtest: no DSN with inline credentials is written into tracked files
+ok 40 - no DSN with inline credentials is written into tracked files
+  ---
+  duration_ms: 4.1539
+  type: 'test'
+  ...
+# Subtest: the API settings never default a secret
+ok 41 - the API settings never default a secret
+  ---
+  duration_ms: 0.6671
+  type: 'test'
+  ...
+1..41
+# tests 41
+# suites 0
+# pass 41
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 536.5564

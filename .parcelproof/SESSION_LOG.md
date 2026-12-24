@@ -5,6 +5,100 @@ new entry if something was wrong.
 
 ---
 
+## S-007 · 2026-12-24 · Batch B04 — Data model, migrations, invariants and indexes
+
+**Operator:** Cline · **Batch:** B04 (W01) · **Result:** **PASS** (evidence E-006)
+
+### What was built
+
+The complete schema, delivered as one reviewed Alembic revision
+(`bcf44cc3e960`) rather than hand-written SQL:
+
+- 28 tables in schema `app` across six model modules, plus `app.alembic_version`.
+- Merchant scope enforced by compound foreign keys, so a cross-merchant link is
+  impossible at the database level (D-042).
+- One append-only evidence table, one mutable head per slot, non-overlapping fee
+  agreements enforced by an exclusion constraint (D-043).
+- 57 foreign keys, 103 checks, 27 uniques, 80 indexes (11 partial), 1 exclusion.
+- The migration also asserts the privilege matrix, so a clean database is
+  configured exactly like the original (D-044).
+- `npm run migrate` runs Alembic in a throwaway `api-migrate` container as
+  `parcelproof_migrator`, then records the head in `.env`.
+
+### Two defects found by running, not reading
+
+1. A clean install reported success and created nothing: `CREATE SCHEMA` ran
+   inside an implicit transaction that was discarded. Fixed by committing the
+   bootstrap before configuring the context.
+2. A fresh database had no runtime grants, because B02's default privileges are
+   per-database. The migration now re-asserts them.
+
+Neither would have been caught by reading the migration.
+
+### Test-first
+
+The invariant and permission suites existed before the schema: they failed with
+`relation "app.cases" does not exist`. After the migration they report 145 pytest
+checks, and `tests/b04` adds 25 Node checks for clean install, repeatability,
+downgrade, contract and readiness.
+
+### Verification
+
+| Command | Exit | Result |
+|---|---|---|
+| `npm run migrate` | 0 | `bcf44cc3e960` applied; expectation written to `.env` |
+| `npm run migrate -- --check` | 0 | `[pass] revision consistency` |
+| `npm run check` | 0 | ruff clean · 143 passed · 2 contract passed |
+| `python -m pytest` (all) | 0 | **145 passed** |
+| `npm run test:b01` | 0 | 45/45 |
+| `npm run test:b02` | 0 | 54/54 |
+| `npm run test:b03` | 0 | 41/41 |
+| `npm run test:b04` | 0 | 25/25 |
+
+### B02 carry-forward closed
+
+Denials were re-asserted on the real `audit`, `source_events` and `receipts`
+tables. Each test first resolves the relation with `to_regclass`, then asserts
+SQLSTATE **42501** for UPDATE and DELETE — so a permission denial can never be a
+missing table in disguise. `n8n_owner` is refused at CONNECT. No runtime role
+owns a table.
+
+### Test changes outside the batch
+
+`tests/b01/dispatcher.test.mjs` moved `migrate` out of its deferred list and now
+asserts it is implemented (B01 still 45/45). One B03 readiness test changed from
+asserting "unenforced" to asserting the enforced revision, because B04 is what
+configures it — the assertion is stricter than before.
+
+### Cleanup and isolation
+
+Three disposable databases (`parcelproof_b04_gen`, `_clean`, `_empty`) were
+created and dropped; `pg_database` lists only `n8n`, `parcelproof`, `postgres`.
+The real database was never reset and no Docker storage was moved.
+
+### Observation — FlowForge stopped during the session
+
+At the end of the session `docker compose ls` showed `flowforge exited(5)`, and
+`docker inspect` gave `FinishedAt = 2026-12-24T15:24:16Z`, exit code 0, with
+`restart=unless-stopped` — so a daemon restart would have brought them back; an
+explicit stop did not. Every command issued in this session was scoped with
+`-p parcelproof`, used the ParcelProof compose file, or was read-only
+(`docker ps`/`inspect`/`stats`) or an `exec` into a ParcelProof container, so
+there is no evidence this work stopped them. The cause cannot be identified from
+inside ParcelProof, and the containers were **not** restarted because FlowForge is
+out of bounds (AGENTS §7). The owner should start them if they are wanted.
+Recorded as WCH-009.
+
+### Next session
+
+**B05 — sessions, roles, CSRF, seeded identities and service scopes.** The schema
+is ready for it: `users`, `memberships` and `sessions` exist, `password_hash` is
+free for B05 to fill, and `source_credentials.secret_hash` is waiting for the
+service-scope allowlist (M-12). BLK-003 still gates B06; BLK-005 gates B07.
+
+---
+
+
 ## S-006 · 2026-12-24 · Batch B03 — API skeleton, health, error envelope, OpenAPI export
 
 **Operator:** Cline · **Batch:** B03 (W01) · **Result:** **PASS** (evidence E-005)

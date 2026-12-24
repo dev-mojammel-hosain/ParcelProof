@@ -1,0 +1,160 @@
+TAP version 13
+# Subtest: a clean database migrates from nothing to head
+ok 1 - a clean database migrates from nothing to head
+  ---
+  duration_ms: 21330.0159
+  type: 'test'
+  ...
+# Subtest: the migration is repeatable: a second run changes nothing
+ok 2 - the migration is repeatable: a second run changes nothing
+  ---
+  duration_ms: 17681.9988
+  type: 'test'
+  ...
+# Subtest: the clean install has the same constraint inventory as the real database
+ok 3 - the clean install has the same constraint inventory as the real database
+  ---
+  duration_ms: 271.4198
+  type: 'test'
+  ...
+# Subtest: readiness reports 503 with an unenforced schema on an unmigrated database
+ok 4 - readiness reports 503 with an unenforced schema on an unmigrated database
+  ---
+  duration_ms: 7991.565
+  type: 'test'
+  ...
+# Subtest: the downgrade removes every business table and the database still migrates
+ok 5 - the downgrade removes every business table and the database still migrates
+  ---
+  duration_ms: 21536.5585
+  type: 'test'
+  ...
+# Subtest: the real database is at head and consistent with the code
+ok 6 - the real database is at head and consistent with the code
+  ---
+  duration_ms: 13195.3708
+  type: 'test'
+  ...
+# Subtest: the default run applies migrations and records the expectation
+ok 7 - the default run applies migrations and records the expectation
+  ---
+  duration_ms: 3.2603
+  type: 'test'
+  ...
+# Subtest: --check reports without changing anything
+ok 8 - --check reports without changing anything
+  ---
+  duration_ms: 0.3086
+  type: 'test'
+  ...
+# Subtest: --no-expect leaves .env alone
+ok 9 - --no-expect leaves .env alone
+  ---
+  duration_ms: 0.19
+  type: 'test'
+  ...
+# Subtest: --db targets a named database
+ok 10 - --db targets a named database
+  ---
+  duration_ms: 0.1879
+  type: 'test'
+  ...
+# Subtest: an unknown option is rejected
+ok 11 - an unknown option is rejected
+  ---
+  duration_ms: 0.6538
+  type: 'test'
+  ...
+# Subtest: revision lines are parsed without the head marker
+ok 12 - revision lines are parsed without the head marker
+  ---
+  duration_ms: 0.5364
+  type: 'test'
+  ...
+# Subtest: the env writer replaces a key and appends a missing one
+ok 13 - the env writer replaces a key and appends a missing one
+  ---
+  duration_ms: 13.4722
+  type: 'test'
+  ...
+# Subtest: the task runner reports usage misuse with exit code 2
+ok 14 - the task runner reports usage misuse with exit code 2
+  ---
+  duration_ms: 91.3337
+  type: 'test'
+  ...
+# Subtest: migrate is implemented and no longer reported as deferred
+ok 15 - migrate is implemented and no longer reported as deferred
+  ---
+  duration_ms: 69.6713
+  type: 'test'
+  ...
+# Subtest: exactly one initial revision exists and it is the only head
+ok 16 - exactly one initial revision exists and it is the only head
+  ---
+  duration_ms: 1.9633
+  type: 'test'
+  ...
+# Subtest: the initial revision creates every business table
+ok 17 - the initial revision creates every business table
+  ---
+  duration_ms: 0.5293
+  type: 'test'
+  ...
+# Subtest: the initial revision installs the extension its exclusion constraint needs
+ok 18 - the initial revision installs the extension its exclusion constraint needs
+  ---
+  duration_ms: 0.3762
+  type: 'test'
+  ...
+# Subtest: the initial revision asserts the privilege matrix
+ok 19 - the initial revision asserts the privilege matrix
+  ---
+  duration_ms: 0.4255
+  type: 'test'
+  ...
+# Subtest: the downgrade drops every table and leaves the extension
+ok 20 - the downgrade drops every table and leaves the extension
+  ---
+  duration_ms: 0.3745
+  type: 'test'
+  ...
+# Subtest: the version table lives in the app schema
+ok 21 - the version table lives in the app schema
+  ---
+  duration_ms: 0.2007
+  type: 'test'
+  ...
+# Subtest: migrations run as the owner through SET ROLE
+ok 22 - migrations run as the owner through SET ROLE
+  ---
+  duration_ms: 0.2286
+  type: 'test'
+  ...
+# Subtest: the URL is built from settings, never from the ini file
+ok 23 - the URL is built from settings, never from the ini file
+  ---
+  duration_ms: 0.2451
+  type: 'test'
+  ...
+# Subtest: the bootstrap schema creation is committed before migrations run
+ok 24 - the bootstrap schema creation is committed before migrations run
+  ---
+  duration_ms: 0.2918
+  type: 'test'
+  ...
+# Subtest: the migration contains no business logic
+ok 25 - the migration contains no business logic
+  ---
+  duration_ms: 0.5483
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 86456.1657

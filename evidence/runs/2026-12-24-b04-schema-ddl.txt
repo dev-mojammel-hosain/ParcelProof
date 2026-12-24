@@ -1,0 +1,183 @@
+=== \d+ app.cases ===
+                                                                Table "app.cases"
+       Column        |           Type           | Collation | Nullable |      Default      | Storage  | Compression | Stats target | Description 
+---------------------+--------------------------+-----------+----------+-------------------+----------+-------------+--------------+-------------
+ id                  | uuid                     |           | not null | gen_random_uuid() | plain    |             |              | 
+ merchant_id         | uuid                     |           | not null |                   | plain    |             |              | 
+ parcel_id           | uuid                     |           | not null |                   | plain    |             |              | 
+ public_ref          | text                     |           | not null |                   | extended |             |              | 
+ state               | text                     |           | not null | 'WAITING'::text   | extended |             |              | 
+ revision            | integer                  |           | not null | 1                 | plain    |             |              | 
+ owner_user_id       | uuid                     |           |          |                   | plain    |             |              | 
+ first_divergence_at | timestamp with time zone |           |          |                   | plain    |             |              | 
+ revision_time       | timestamp with time zone |           | not null | now()             | plain    |             |              | 
+ created_at          | timestamp with time zone |           | not null | now()             | plain    |             |              | 
+ updated_at          | timestamp with time zone |           | not null | now()             | plain    |             |              | 
+Indexes:
+    "pk_cases" PRIMARY KEY, btree (id)
+    "ix_cases_ageing" btree (merchant_id, state, first_divergence_at)
+    "ix_cases_owner" btree (merchant_id, owner_user_id, state)
+    "ix_cases_queue" btree (merchant_id, state, created_at)
+    "uq_cases_merchant_parcel" UNIQUE CONSTRAINT, btree (merchant_id, parcel_id)
+    "uq_cases_merchant_scope" UNIQUE CONSTRAINT, btree (merchant_id, id)
+    "uq_cases_public_ref" UNIQUE CONSTRAINT, btree (public_ref)
+Check constraints:
+    "ck_cases_public_ref_format" CHECK (public_ref ~ '^[A-Za-z0-9_-]{1,64}$'::text)
+    "ck_cases_revision_positive" CHECK (revision >= 1)
+    "ck_cases_state_enum" CHECK (state = ANY (ARRAY['UPDATING'::text, 'WAITING'::text, 'BLOCKED'::text, 'MATCHED'::text, 'REVIEW'::text]))
+Foreign-key constraints:
+    "fk_cases_merchant_id" FOREIGN KEY (merchant_id) REFERENCES app.merchants(id)
+    "fk_cases_merchant_id_parcel_id" FOREIGN KEY (merchant_id, parcel_id) REFERENCES app.parcels(merchant_id, id)
+    "fk_cases_owner_user_id" FOREIGN KEY (owner_user_id) REFERENCES app.users(id)
+Referenced by:
+    TABLE "app.actions" CONSTRAINT "fk_actions_merchant_id_case_id" FOREIGN KEY (merchant_id, case_id) REFERENCES app.cases(merchant_id, id)
+    TABLE "app.calculations" CONSTRAINT "fk_calculations_merchant_id_case_id" FOREIGN KEY (merchant_id, case_id) REFERENCES app.cases(merchant_id, id)
+    TABLE "app.decisions" CONSTRAINT "fk_decisions_merchant_id_case_id" FOREIGN KEY (merchant_id, case_id) REFERENCES app.cases(merchant_id, id)
+    TABLE "app.drafts" CONSTRAINT "fk_drafts_merchant_id_case_id" FOREIGN KEY (merchant_id, case_id) REFERENCES app.cases(merchant_id, id)
+    TABLE "app.receipts" CONSTRAINT "fk_receipts_merchant_id_case_id" FOREIGN KEY (merchant_id, case_id) REFERENCES app.cases(merchant_id, id)
+Not-null constraints:
+    "cases_id_not_null" NOT NULL "id"
+    "cases_merchant_id_not_null" NOT NULL "merchant_id"
+    "cases_parcel_id_not_null" NOT NULL "parcel_id"
+    "cases_public_ref_not_null" NOT NULL "public_ref"
+    "cases_state_not_null" NOT NULL "state"
+    "cases_revision_not_null" NOT NULL "revision"
+    "cases_revision_time_not_null" NOT NULL "revision_time"
+    "cases_created_at_not_null" NOT NULL "created_at"
+    "cases_updated_at_not_null" NOT NULL "updated_at"
+Access method: heap
+
+=== \d+ app.drafts ===
+                                                             Table "app.drafts"
+     Column      |           Type           | Collation | Nullable |      Default      | Storage  | Compression | Stats target | Description 
+-----------------+--------------------------+-----------+----------+-------------------+----------+-------------+--------------+-------------
+ id              | uuid                     |           | not null | gen_random_uuid() | plain    |             |              | 
+ merchant_id     | uuid                     |           | not null |                   | plain    |             |              | 
+ case_id         | uuid                     |           | not null |                   | plain    |             |              | 
+ case_revision   | integer                  |           | not null |                   | plain    |             |              | 
+ author_user_id  | uuid                     |           | not null |                   | plain    |             |              | 
+ body            | text                     |           | not null |                   | extended |             |              | 
+ cited_event_ids | jsonb                    |           | not null | '[]'::jsonb       | extended |             |              | 
+ state           | text                     |           | not null | 'pending'::text   | extended |             |              | 
+ expires_at      | timestamp with time zone |           | not null |                   | plain    |             |              | 
+ prior_draft_id  | uuid                     |           |          |                   | plain    |             |              | 
+ created_at      | timestamp with time zone |           | not null | now()             | plain    |             |              | 
+Indexes:
+    "pk_drafts" PRIMARY KEY, btree (id)
+    "ix_drafts_case_revision" btree (merchant_id, case_id, case_revision)
+    "uq_drafts_one_pending_per_case" UNIQUE, btree (merchant_id, case_id) WHERE state = 'pending'::text
+Check constraints:
+    "ck_drafts_body_not_blank" CHECK (length(btrim(body)) > 0)
+    "ck_drafts_revision_positive" CHECK (case_revision >= 1)
+    "ck_drafts_state_enum" CHECK (state = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'expired'::text, 'superseded'::text, 'cancelled'::text]))
+Foreign-key constraints:
+    "fk_drafts_author_user_id" FOREIGN KEY (author_user_id) REFERENCES app.users(id)
+    "fk_drafts_merchant_id" FOREIGN KEY (merchant_id) REFERENCES app.merchants(id)
+    "fk_drafts_merchant_id_case_id" FOREIGN KEY (merchant_id, case_id) REFERENCES app.cases(merchant_id, id)
+    "fk_drafts_prior_draft_id" FOREIGN KEY (prior_draft_id) REFERENCES app.drafts(id)
+Referenced by:
+    TABLE "app.actions" CONSTRAINT "fk_actions_draft_id" FOREIGN KEY (draft_id) REFERENCES app.drafts(id)
+    TABLE "app.decisions" CONSTRAINT "fk_decisions_draft_id" FOREIGN KEY (draft_id) REFERENCES app.drafts(id)
+    TABLE "app.drafts" CONSTRAINT "fk_drafts_prior_draft_id" FOREIGN KEY (prior_draft_id) REFERENCES app.drafts(id)
+Not-null constraints:
+    "drafts_id_not_null" NOT NULL "id"
+    "drafts_merchant_id_not_null" NOT NULL "merchant_id"
+    "drafts_case_id_not_null" NOT NULL "case_id"
+    "drafts_case_revision_not_null" NOT NULL "case_revision"
+    "drafts_author_user_id_not_null" NOT NULL "author_user_id"
+    "drafts_body_not_null" NOT NULL "body"
+    "drafts_cited_event_ids_not_null" NOT NULL "cited_event_ids"
+    "drafts_state_not_null" NOT NULL "state"
+    "drafts_expires_at_not_null" NOT NULL "expires_at"
+    "drafts_created_at_not_null" NOT NULL "created_at"
+Access method: heap
+
+=== \d+ app.receipts ===
+                                                           Table "app.receipts"
+    Column     |           Type           | Collation | Nullable |      Default      | Storage  | Compression | Stats target | Description 
+---------------+--------------------------+-----------+----------+-------------------+----------+-------------+--------------+-------------
+ id            | uuid                     |           | not null | gen_random_uuid() | plain    |             |              | 
+ merchant_id   | uuid                     |           | not null |                   | plain    |             |              | 
+ action_id     | uuid                     |           | not null |                   | plain    |             |              | 
+ case_id       | uuid                     |           | not null |                   | plain    |             |              | 
+ case_revision | integer                  |           | not null |                   | plain    |             |              | 
+ kind          | text                     |           | not null |                   | extended |             |              | 
+ destination   | text                     |           | not null |                   | extended |             |              | 
+ body_digest   | text                     |           | not null |                   | extended |             |              | 
+ issued_at     | timestamp with time zone |           | not null | now()             | plain    |             |              | 
+Indexes:
+    "pk_receipts" PRIMARY KEY, btree (id)
+    "uq_receipts_action" UNIQUE CONSTRAINT, btree (action_id)
+    "uq_receipts_case_revision_kind" UNIQUE CONSTRAINT, btree (merchant_id, case_id, case_revision, kind)
+Check constraints:
+    "ck_receipts_kind_enum" CHECK (kind = 'inquiry'::text)
+    "ck_receipts_revision_positive" CHECK (case_revision >= 1)
+Foreign-key constraints:
+    "fk_receipts_action_id" FOREIGN KEY (action_id) REFERENCES app.actions(id)
+    "fk_receipts_merchant_id" FOREIGN KEY (merchant_id) REFERENCES app.merchants(id)
+    "fk_receipts_merchant_id_case_id" FOREIGN KEY (merchant_id, case_id) REFERENCES app.cases(merchant_id, id)
+Not-null constraints:
+    "receipts_id_not_null" NOT NULL "id"
+    "receipts_merchant_id_not_null" NOT NULL "merchant_id"
+    "receipts_action_id_not_null" NOT NULL "action_id"
+    "receipts_case_id_not_null" NOT NULL "case_id"
+    "receipts_case_revision_not_null" NOT NULL "case_revision"
+    "receipts_kind_not_null" NOT NULL "kind"
+    "receipts_destination_not_null" NOT NULL "destination"
+    "receipts_body_digest_not_null" NOT NULL "body_digest"
+    "receipts_issued_at_not_null" NOT NULL "issued_at"
+Access method: heap
+
+=== \d+ app.jobs ===
+                                                               Table "app.jobs"
+      Column      |           Type           | Collation | Nullable |      Default      | Storage  | Compression | Stats target | Description 
+------------------+--------------------------+-----------+----------+-------------------+----------+-------------+--------------+-------------
+ id               | uuid                     |           | not null | gen_random_uuid() | plain    |             |              | 
+ merchant_id      | uuid                     |           | not null |                   | plain    |             |              | 
+ job_key          | text                     |           | not null |                   | extended |             |              | 
+ kind             | text                     |           | not null |                   | extended |             |              | 
+ case_id          | uuid                     |           |          |                   | plain    |             |              | 
+ draft_id         | uuid                     |           |          |                   | plain    |             |              | 
+ action_id        | uuid                     |           |          |                   | plain    |             |              | 
+ import_id        | uuid                     |           |          |                   | plain    |             |              | 
+ attempt          | integer                  |           | not null | 0                 | plain    |             |              | 
+ max_attempts     | integer                  |           | not null | 4                 | plain    |             |              | 
+ due_at           | timestamp with time zone |           | not null | now()             | plain    |             |              | 
+ lease_token      | uuid                     |           |          |                   | plain    |             |              | 
+ lease_expires_at | timestamp with time zone |           |          |                   | plain    |             |              | 
+ state            | text                     |           | not null | 'pending'::text   | extended |             |              | 
+ last_error       | text                     |           |          |                   | extended |             |              | 
+ created_at       | timestamp with time zone |           | not null | now()             | plain    |             |              | 
+ updated_at       | timestamp with time zone |           | not null | now()             | plain    |             |              | 
+Indexes:
+    "pk_jobs" PRIMARY KEY, btree (id)
+    "ix_jobs_case" btree (merchant_id, case_id, state)
+    "ix_jobs_lease_expiry" btree (lease_expires_at) WHERE state = 'leased'::text
+    "ix_jobs_pending_due" btree (merchant_id, due_at) WHERE state = 'pending'::text
+    "uq_jobs_merchant_key" UNIQUE CONSTRAINT, btree (merchant_id, job_key)
+Check constraints:
+    "ck_jobs_attempt_non_negative" CHECK (attempt >= 0)
+    "ck_jobs_attempt_within_budget" CHECK (attempt <= max_attempts)
+    "ck_jobs_job_key_not_blank" CHECK (length(btrim(job_key)) > 0)
+    "ck_jobs_kind_enum" CHECK (kind = ANY (ARRAY['calc'::text, 'inquiry'::text, 'import_chunk'::text, 'sweep'::text]))
+    "ck_jobs_lease_only_when_leased" CHECK (state = 'leased'::text OR lease_token IS NULL AND lease_expires_at IS NULL)
+    "ck_jobs_leased_has_lease" CHECK (state <> 'leased'::text OR lease_token IS NOT NULL AND lease_expires_at IS NOT NULL)
+    "ck_jobs_max_attempts_positive" CHECK (max_attempts >= 1)
+    "ck_jobs_state_enum" CHECK (state = ANY (ARRAY['pending'::text, 'leased'::text, 'done'::text, 'failed'::text, 'quarantined'::text, 'cancelled'::text]))
+Foreign-key constraints:
+    "fk_jobs_merchant_id" FOREIGN KEY (merchant_id) REFERENCES app.merchants(id)
+Referenced by:
+    TABLE "app.incidents" CONSTRAINT "fk_incidents_job_id" FOREIGN KEY (job_id) REFERENCES app.jobs(id)
+Not-null constraints:
+    "jobs_id_not_null" NOT NULL "id"
+    "jobs_merchant_id_not_null" NOT NULL "merchant_id"
+    "jobs_job_key_not_null" NOT NULL "job_key"
+    "jobs_kind_not_null" NOT NULL "kind"
+    "jobs_attempt_not_null" NOT NULL "attempt"
+    "jobs_max_attempts_not_null" NOT NULL "max_attempts"
+    "jobs_due_at_not_null" NOT NULL "due_at"
+    "jobs_state_not_null" NOT NULL "state"
+    "jobs_created_at_not_null" NOT NULL "created_at"
+    "jobs_updated_at_not_null" NOT NULL "updated_at"
+Access method: heap
+

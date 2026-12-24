@@ -81,8 +81,20 @@ def test_ready_fails_when_the_expected_schema_revision_is_not_applied(live_setti
 
 
 @pytest.mark.live_db
-def test_ready_reports_the_schema_state_when_no_revision_is_configured(live_client: TestClient) -> None:
-    body = live_client.get("/health/ready").json()
+def test_ready_reports_the_configured_schema_state(live_client: TestClient, live_settings: Settings) -> None:
+    """B04 sets the expectation, so this asserts the enforced state.
 
-    assert body["checks"]["schema"]["expected"] is None
-    assert body["checks"]["schema"]["status"] in {"not_enforced", "ok", "missing"}
+    Before B04 the setting was empty and readiness reported `not_enforced`. Now
+    that migrations exist, the same endpoint must report `ok` with the applied
+    revision, or `not_enforced` again if the expectation is deliberately cleared.
+    """
+    body = live_client.get("/health/ready").json()
+    schema = body["checks"]["schema"]
+    configured = live_settings.expected_schema_revision
+
+    assert schema["expected"] == configured
+    if configured is None:
+        assert schema["status"] == "not_enforced"
+    else:
+        assert schema["status"] == "ok"
+        assert schema["revision"] == configured

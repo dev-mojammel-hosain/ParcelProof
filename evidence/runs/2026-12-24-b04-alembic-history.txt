@@ -1,0 +1,9 @@
+docker :  Container parcelproof-api-migrate-run-9bbdf2c57b2a Creating 
+At line:1 char:131
++ ... }; $hist = (docker compose -p parcelproof -f infra/compose/compose.ya ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ( Container parc...57b2a Creating :String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ Container parcelproof-api-migrate-run-9bbdf2c57b2a Created 
+<base> -> bcf44cc3e960 (head), initial schema

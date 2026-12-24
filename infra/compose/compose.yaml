@@ -96,6 +96,40 @@ services:
     cap_drop:
       - ALL
 
+  # One-off migration runner (B04). Never started by `up`: it exists so the
+  # migration identity is the only place migrator credentials appear, and so no
+  # migration runs from a request-serving container.
+  api-migrate:
+    profiles: ["tools"]
+    build:
+      context: ../../services/api
+      dockerfile: ../../infra/api/Dockerfile
+      target: base
+    image: parcelproof-api:local
+    working_dir: /app
+    environment:
+      PARCELPROOF_ENV: ${PARCELPROOF_ENV:-sandbox}
+      POSTGRES_HOST: ${POSTGRES_HOST:-db}
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+      PARCELPROOF_DB_NAME: ${PARCELPROOF_DB_NAME:-parcelproof}
+      PARCELPROOF_APP_USER: ${PARCELPROOF_MIGRATOR_USER:-parcelproof_migrator}
+      PARCELPROOF_APP_PASSWORD: ${PARCELPROOF_MIGRATOR_PASSWORD:?PARCELPROOF_MIGRATOR_PASSWORD is required}
+      API_SESSION_SECRET: ${API_SESSION_SECRET:?API_SESSION_SECRET is required}
+      API_CSRF_SECRET: ${API_CSRF_SECRET:?API_CSRF_SECRET is required}
+      PARCELPROOF_LOG_LEVEL: warning
+      TZ: ${TZ:-Asia/Dhaka}
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    networks:
+      - internal
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 384m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
   # Test runner for `npm run check`. Built from the `test` stage, with the
   # source and the contract directory mounted read-only so it always exercises
   # the working tree rather than a stale layer.
@@ -112,6 +146,13 @@ services:
       PARCELPROOF_ENV: test
       PARCELPROOF_CONTRACTS_DIR: /contracts
       PYTHONPATH: /app
+      # The database tests assert the privilege matrix from every side, so the
+      # harness needs the identities it is testing. Values come from .env.
+      PARCELPROOF_OWNER_USER: ${PARCELPROOF_OWNER_USER:-parcelproof_owner}
+      PARCELPROOF_OWNER_PASSWORD: ${PARCELPROOF_OWNER_PASSWORD:?PARCELPROOF_OWNER_PASSWORD is required}
+      PARCELPROOF_MAINT_USER: ${PARCELPROOF_MAINT_USER:-parcelproof_maint}
+      PARCELPROOF_MAINT_PASSWORD: ${PARCELPROOF_MAINT_PASSWORD:?PARCELPROOF_MAINT_PASSWORD is required}
+      N8N_DB_PASSWORD: ${N8N_DB_PASSWORD:?N8N_DB_PASSWORD is required}
     volumes:
       - ../../services/api:/app:ro
       - ../../contracts:/contracts:ro

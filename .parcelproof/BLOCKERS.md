@@ -25,6 +25,7 @@ condition. Clear a blocker only with evidence; then move it to the
 | WCH-005 | Host Python is 3.14.4; the API image will pin 3.13. Divergent interpreters can hide bugs in host-run tooling. | Any host-run Python task behaves differently from the container. Mitigation: run all Python through the container. |
 | WCH-007 | **Mid-batch floor.** D-030 stops infrastructure expansion if free space falls below **15 GiB**. Since the migration `D:` holds 729.9 GiB, so the floor is far away. | `npm run doctor` reports `storage.freeGiB` below 15 at any point. `up` refuses to start below this floor. |
 | WCH-008 | **Docker data now sits on an HDD.** `D:` is a SATA HDD (ST1000LM035); `C:` was NVMe. | Container/volume I/O becomes a bottleneck in T15 performance work (B27). Measure before concluding; the migration was a deliberate trade. |
+| WCH-009 | **FlowForge was found stopped** at the end of the B04 session (`FinishedAt 2026-12-24T15:24:16Z`, exit 0, `restart=unless-stopped`; `compose ls` showed `flowforge exited(5)`). Cause not attributable from ParcelProof; not restarted, because FlowForge is out of bounds. | Any ParcelProof command needs FlowForge to be running (none does today), or a future session finds it stopped again with a different timestamp. |
 
 ## Resolved
 

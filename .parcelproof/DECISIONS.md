@@ -647,5 +647,80 @@ Format: **Context → Decision → Consequences → Revisit when**.
   careless `logger.info("... %s", dsn)` cannot publish a credential. Exception
   messages are not logged verbatim (only the type), which slightly slows
   diagnosis — the trace ID bridges log, response and container.
-- **Revisit:** When a log pipeline needs structured field schemas.
+## D-041 · One `app` schema, text-plus-CHECK vocabularies, bounded money
+
+- **Status:** Accepted (B04)
+- **Context:** TDD §3 describes twelve relation groups and M-04 adds nine tables
+  the design needs. The schema has to be complete once, because later batches
+  build on it. Enumerations appear in many tables and will gain values.
+- **Decision:** All 28 tables live in schema `app`, owned by
+  `parcelproof_owner`. Enumerations are `text` with a named `CHECK`, not
+  PostgreSQL `ENUM` types. Money is `bigint` minor units with
+  `>= 0 AND <= 1,000,000,000`; a difference column is bounded symmetrically.
+  Constraint names follow an explicit convention so migrations, tests and this
+  document can refer to them.
+- **Consequences:** Adding a state is an ordinary `ALTER … DROP/ADD CONSTRAINT`
+  instead of a type rewrite that would break dependent casts. No float or numeric
+  ever enters the money path. A new enum value requires a migration, which is the
+  review point we want.
+- **Revisit:** If a vocabulary needs ordering semantics that only an enum type or
+  a lookup table can express.
+
+## D-042 · Merchant scope is a compound foreign key, not a convention
+
+- **Status:** Accepted (B04)
+- **Context:** TDD §3 requires "compound foreign keys within merchant scope".
+  A child row carrying `merchant_id` plus a plain `parent_id` can still point at
+  another merchant's parent; the mismatch is only caught by application code.
+- **Decision:** Every merchant-scoped parent declares `UNIQUE (merchant_id, id)`,
+  and every child references `(merchant_id, child_fk)` against it. The
+  application therefore cannot create a cross-merchant link even if its own check
+  is wrong or missing.
+- **Consequences:** One extra unique index per parent table and a longer FK
+  definition. Tests prove the rejection with SQLSTATE 23503 rather than relying on
+  a code path. Deleting a parent now fails unless the child goes first, which is
+  the intended dependency order.
+- **Revisit:** If a future multi-merchant sharing feature needs cross-merchant
+  reads; it would need an explicit, reviewed exception.
+
+## D-043 · Overlapping fee agreements are prevented by an exclusion constraint
+
+- **Status:** Accepted (B04)
+- **Context:** TDD §4 says to "never choose between overlaps silently" and to
+  "never activate both at the same instant for one account", but names no
+  mechanism. Two agreements covering one delivery instant would make the fee
+  ambiguous exactly where money is computed.
+- **Decision:** `EXCLUDE USING gist (merchant_id WITH =, courier_id WITH =,
+  tstzrange(effective_start, effective_end) WITH &&)`, using the `btree_gist`
+  extension, which the migration installs (it is a *trusted* extension, so the
+  database owner can install it). The range is half-open, matching the
+  `start <= t < end` selection rule.
+- **Consequences:** An overlap is rejected with SQLSTATE 23P01 before any
+  calculation runs, across modes, so NET and INVOICED can never both be live.
+  Corrections close a window and open a new one. The extension stays installed
+  after `downgrade base`.
+- **Revisit:** If a merchant legitimately needs two concurrent policies (for
+  example per service level); that would require a discriminator in the exclusion.
+
+## D-044 · Alembic owns the schema; the migration asserts privileges too
+
+- **Status:** Accepted (B04)
+- **Context:** B02 configured default privileges and the `app` schema in the
+  original database only. A clean install on a new database would therefore have
+  created tables that no runtime identity could use — and the first attempt at a
+  clean install silently created nothing, because `CREATE SCHEMA` ran inside an
+  implicit transaction that was discarded.
+- **Decision:** Alembic is the single source of truth. `alembic/env.py` builds the
+  URL from validated settings, runs `SET ROLE parcelproof_owner`, creates the
+  `app` schema and **commits that bootstrap** before configuring the context, and
+  keeps `alembic_version` in `app`. The initial revision then asserts the whole
+  privilege matrix (grants, the five append-only `REVOKE UPDATE`s, no `DELETE`,
+  and the default privileges for future objects) so a clean install is configured
+  exactly like the original.
+- **Consequences:** A fresh database needs nothing but `npm run migrate`. A
+  hand-made database is unsupported. The migration is idempotent in its privilege
+  section, which also makes it the repair path after a permission mistake.
+- **Revisit:** If a second database (a restore target) needs the same bootstrap;
+  the task already supports `--db`.
+
 

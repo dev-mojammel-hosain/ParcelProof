@@ -29,6 +29,11 @@ COPY pyproject.toml ./
 COPY app ./app
 RUN pip install --no-cache-dir .
 
+# Migration tooling. Copied after the dependency layer so editing a revision
+# does not reinstall the wheel set.
+COPY alembic.ini ./
+COPY alembic ./alembic
+
 USER 10001:10001
 
 EXPOSE 8000

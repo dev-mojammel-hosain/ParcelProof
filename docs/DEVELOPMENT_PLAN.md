@@ -182,7 +182,7 @@ Milestones from SOW §3: **M1** = B14; **M2** = B21; **M3** = B29; **M4** = B30.
 
 ## Batch B04 · Data model, migrations, invariants and indexes
 
-- **WP:** W01 · **Tests:** supports T17 · **Status:** PENDING
+- **WP:** W01 · **Tests:** supports T17 · **Status:** **PASS** (E-006, 2026-12-24)
 - **Objective:** every table, constraint and index the later batches rely on.
 - **Depends on:** B03.
 - **Spec:** TDD §3, §4, §7; D-012 … D-017; M-04, M-07.

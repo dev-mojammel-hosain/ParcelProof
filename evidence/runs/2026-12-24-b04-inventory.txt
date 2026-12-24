@@ -1,0 +1,1 @@
+tables=29 fks=57 checks=103 uniques=27 excl=1 indexes=80 partial=11

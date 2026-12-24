@@ -208,6 +208,44 @@ Legend: `PENDING` · `IN_PROGRESS` · `BLOCKED` · `PASS` · `FAIL`
   `...-b03-check.txt`, `...-b03-pytest.txt`, `...-b03-tests-b0{1,2,3}.tap`,
   `...-b03-doctor-db.json`.
 
+### E-006 · B04 — Data model, migrations, invariants and indexes
+
+- **Date:** 2026-12-24 · **Batch:** B04 (W01) · **Result:** **PASS**
+- **Depends on:** B03 (E-005). **Spec:** TDD §3, §4, §7; D-012…D-017; M-04, M-07.
+- **Migration revision:** `bcf44cc3e960` (single head, `down_revision = None`).
+- **Built:** `services/api/app/db/base.py`, `app/db/models/{identity,sources,evidence,cases,messaging,ops}.py`
+  (28 tables), `alembic.ini`, `alembic/env.py`, `alembic/versions/bcf44cc3e960_initial_schema.py`,
+  `scripts/tasks/migrate.mjs`, compose `api-migrate` (profile `tools`),
+  `tests/{db_support,test_schema_invariants,test_db_permissions}.py`, `tests/b04/*`, `docs/DATA_MODEL.md`.
+- **Inventory:** 29 tables (28 + `alembic_version`), 57 foreign keys, 103 checks,
+  27 uniques, 1 exclusion constraint, 80 indexes of which 11 are partial.
+- **Defects found by running:** a clean install created nothing (`CREATE SCHEMA`
+  sat in a discarded implicit transaction) and a fresh database had no grants
+  (B02's default privileges are per-database). Both fixed inside the migration
+  environment and recorded as D-044.
+- **Commands:** `npm run migrate` **0** · `npm run migrate -- --check` **0** ·
+  `npm run check` **0** (ruff clean; 143 + 2 passed) · pytest **145 passed** ·
+  `test:b01` **0** (45/45) · `test:b02` **0** (54/54) · `test:b03` **0** (41/41) ·
+  `test:b04` **0** (25/25).
+- **Clean install:** empty database → `upgrade head` → 29 tables; second run
+  changes nothing; `downgrade base` → 0 business tables; re-upgrade → 29.
+- **B02 carry-forward closed:** denials re-asserted on the real `audit`,
+  `source_events` and `receipts` tables, each preceded by a `to_regclass` check so
+  a denial cannot be a missing relation; `n8n_owner` refused at CONNECT.
+- **Readiness (D-039):** 200 with matching revision, 503 `SCHEMA_REVISION_MISMATCH`
+  when the revision is absent or wrong, liveness unaffected.
+- **Disposable databases created and dropped:** `parcelproof_b04_gen`,
+  `parcelproof_b04_clean`, `parcelproof_b04_empty`. `pg_database` now lists only
+  `n8n`, `parcelproof`, `postgres`.
+- **Records:** D-041 … D-044; DEVELOPMENT_PLAN B04 → PASS; ARCHITECTURE_REVIEW
+  M-04 and M-07 closed; `docs/DATA_MODEL.md` added.
+- **Test updates outside the batch:** `tests/b01/dispatcher.test.mjs` (`migrate`
+  implemented) and one B03 readiness test tightened from "unenforced" to
+  "enforced".
+- **Evidence:** `evidence/runs/2026-12-24-b04-evidence.md`, `-b04-alembic-history.txt`,
+  `-b04-schema-ddl.txt`, `-b04-inventory.txt`, `-b04-pytest.txt`,
+  `-b04-tests-b0{1,2,3,4}.tap`.
+
 ## Failed attempts
 
 | Date | Batch | What failed | Kept because |

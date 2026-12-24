@@ -32,6 +32,7 @@ The specification set in this repository calls the same product
 | `docs/ARCHITECTURE_REVIEW.md` | Findings, contradictions, risks and version proposals |
 | `docs/DEVELOPMENT_PLAN.md` | 31 dependency-ordered development batches |
 | `docs/REQUIREMENTS_TRACEABILITY.md` | R01–R12 → T01–T18 → W01–W08 → batches |
+| `docs/DATA_MODEL.md` | Schema, ER diagram, data dictionary, privilege matrix, recovery |
 | `.parcelproof/` | Project state, ledger, decisions, blockers, session log |
 | `scripts/task.mjs` | Cross-platform task runner; `doctor` (B01) through `check` (B03) |
 | `services/api/` | FastAPI service: health, error envelope, trace IDs, JSON logs (B03) |
@@ -120,13 +121,15 @@ npm run doctor -- --db                # adds the live database section
 npm run --silent init-env             # generate .env (refuses to overwrite)
 npm run up                            # start the parcelproof stack (db + api)
 npm run down                          # stop it; volumes are never removed
+npm run migrate                       # apply Alembic migrations; records the revision
+npm run migrate -- --check            # head / applied / expected consistency
 npm run check                           # lint, format, pytest, contract diff
 npm run check -- --contract             # contract drift gate
 npm run check -- --update               # regenerate contracts/*.json
-npm run check -- services/api/tests/test_health.py   # one pytest path
 npm run test:b01                        # 45 task-runner checks
 npm run test:b02                        # 54 database and topology checks
 npm run test:b03                        # 41 contract and image checks
+npm run test:b04                        # 25 migration, invariant and privilege checks
 ```
 
 Exit codes: `0` all checks pass, `1` a check failed, `2` usage error or task not
