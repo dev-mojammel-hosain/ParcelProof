@@ -8,8 +8,18 @@
 
 A cash-on-delivery reconciliation and dispute-management platform for e-commerce merchants, combining evidence-based calculations, human review and workflow automation.
 
-![ParcelProof project cover](docs/assets/cover.png)
+![ParcelProof project cover](docs/assets/cover.gif)
 
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=python,fastapi,postgres,docker,nodejs,react,ts,git" alt="Python, FastAPI, PostgreSQL, Docker, Node.js, React, TypeScript and Git">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/SQLAlchemy-a82b38?style=flat-square&logo=sqlalchemy&logoColor=white" alt="SQLAlchemy">
+  <img src="https://img.shields.io/badge/Alembic-Migrations-334155?style=flat-square" alt="Alembic">
+  <img src="https://img.shields.io/badge/n8n-planned-ea4b71?style=flat-square&logo=n8n&logoColor=white" alt="n8n planned">
+  <img src="https://img.shields.io/badge/pytest-0a7ea4?style=flat-square&logo=pytest&logoColor=white" alt="pytest">
+</p>
 ![Development](https://img.shields.io/badge/Status-Active%20development-2563eb?style=flat-square)
 ![Domain](https://img.shields.io/badge/Domain-E--commerce%20%26%20Logistics-0f172a?style=flat-square)
 ![Currency](https://img.shields.io/badge/Currency-BDT-0f766e?style=flat-square)
