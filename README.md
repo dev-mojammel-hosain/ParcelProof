@@ -1,180 +1,369 @@
+<!-- Before publishing: place the project cover at docs/assets/cover.png. Interface diagrams are conceptual until real application screenshots are available. -->
+
+<div align="center">
+
 # ParcelProof
 
-**A local-first cash-on-delivery dispute desk for a single fictional merchant.**
+**Every parcel reconciled. Every discrepancy explained. Every decision traceable.**
 
-ParcelProof helps a merchant operations analyst answer one question about one
-parcel: *what was collected, what was due, what did the courier report, and
-which record would change the conclusion?* When new evidence arrives while a
-review is open, the desk withdraws the outdated request before it can be
-approved.
+A cash-on-delivery reconciliation and dispute-management platform for e-commerce merchants, combining evidence-based calculations, human review and workflow automation.
 
-The specification set in this repository calls the same product
-**Courier Dispute Desk**. Both names refer to this project.
+![ParcelProof project cover](docs/assets/cover.png)
 
-> **Status: B01 complete — task runner and environment doctor.**
-> No application service, database, workflow, model or container exists yet.
-> Batches B02–B30 are planned in `docs/DEVELOPMENT_PLAN.md`.
+![Development](https://img.shields.io/badge/Status-Active%20development-2563eb?style=flat-square)
+![Domain](https://img.shields.io/badge/Domain-E--commerce%20%26%20Logistics-0f172a?style=flat-square)
+![Currency](https://img.shields.io/badge/Currency-BDT-0f766e?style=flat-square)
+![Automation](https://img.shields.io/badge/n8n-Integration%20planned-ea4b71?style=flat-square&logo=n8n&logoColor=white)
+
+[The problem](#the-problem) · [How it works](#how-it-works) · [Features](#product-functionality) · [Interfaces](#user-interfaces) · [Architecture](#system-architecture) · [Setup](#local-development) · [Progress](#development-progress)
+
+</div>
+
+## What is ParcelProof?
+
+When an online store sells a product through cash on delivery (COD), the courier collects money from the customer and settles the money owed to the merchant according to an agreed fee structure. Orders, deliveries, fees, payouts and messages may arrive separately. A mismatch can be difficult to explain, especially when payout statements are provisional, records are duplicated or later corrected, or the courier's message conflicts with trusted data.
+
+ParcelProof is designed to reconcile these records, calculate what the merchant should receive, identify discrepancies, and organize evidence-backed disputes for a human reviewer. The intended product uses n8n for orchestration and local language classification to assist with message triage, while keeping the system of record, monetary calculations and approval rules in a typed backend.
+
+> **Project status:** Product scope, architecture and engineering requirements are specified. B00–B05 passed as of 24 December 2026, covering the local infrastructure, data model, API and authentication foundations. The reconciliation engine, n8n workflows, NLP and operator interface remain upcoming. The scenarios and UI diagrams below describe the intended complete product, not completed production features.
+
+## The problem
+
+| Existing merchant workflow | Intended ParcelProof solution |
+| --- | --- |
+| Reconcile orders and courier payouts manually across files. | Import and connect independent order, delivery, fee and payout evidence. |
+| Treat an incomplete or provisional statement as final. | Wait for finalized payout evidence before opening a financial discrepancy. |
+| Calculate partial COD collections or fee deductions by hand. | Apply explicit fee agreements and deterministic BDT calculation rules. |
+| Chase courier messages without consolidated context. | Organize related communications, evidence references and case history. |
+| Corrected statements create confusion or duplicate disputes. | Track revisions, invalidate stale decisions and recover safely from retries. |
+| Unreviewed disputes can lead to incorrect financial communication. | Require authorized review of an evidence-backed draft before simulated dispatch. |
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Merchant orders"] --> E["Validate and reconcile"]
+    B["Verified deliveries"] --> E
+    C["Fee agreement"] --> E
+    D["Courier payout statement"] --> E
+    E --> F{"Final evidence complete?"}
+    F -->|No| G["Wait or investigate"]
+    F -->|Yes| H["Calculate expected payout"]
+    H --> I{"Matches actual payout?"}
+    I -->|Yes| J["Mark matched"]
+    I -->|No| K["Open discrepancy case"]
+    K --> L["Review evidence and draft inquiry"]
+    L --> M["Independent approval"]
+    M --> N["Simulated dispatch and receipt"]
+```
+
+The key distinction is that **the courier's message is not proof of a financial settlement**. A message may suggest an issue, but the reconciliation decision requires trusted order, delivery, fee agreement and finalized payout evidence.
+
+| Step | System behavior |
+| --- | --- |
+| 1. Import | Receive order, delivery, payout and communication records from the supported sources. |
+| 2. Validate | Check source identity, row format, revisions, duplicates, conflicts and completeness. |
+| 3. Reconcile | Compute expected settlement using the verified collected amount and effective agreement. |
+| 4. Detect | Compare expected settlement with the finalized amount and open relevant cases. |
+| 5. Investigate | Assemble calculation details, source versions, related messages and proposed actions. |
+| 6. Review | Require an authorized, independent reviewer to assess the draft and current evidence. |
+| 7. Record | Simulate approved dispatch, save the receipt and retain a traceable decision history. |
+
+## Example: a COD payout discrepancy
+
+A customer places an order valued at ৳1,500. The courier's verified delivery record shows a partial COD collection of ৳900. Under the applicable agreement, the merchant expects a fee of ৳70 to be deducted from the payout.
+
+| Evidence | Amount |
+| --- | ---: |
+| Original order value | ৳1,500 |
+| Verified COD collected | ৳900 |
+| Net-deducted courier fee | ৳70 |
+| **Expected merchant payout** | **৳830** |
+| Final reported settlement | ৳730 |
+| **Shortfall to investigate** | **৳100** |
+
+```mermaid
+flowchart LR
+    A["Verified COD: 900 BDT"] --> C["Expected: 830 BDT"]
+    B["Agreed fee: 70 BDT"] --> C
+    C --> E["Compare"]
+    D["Final payout: 730 BDT"] --> E
+    E --> F["Shortfall: 100 BDT"]
+    F --> G["Draft discrepancy inquiry"]
+```
+
+A separate invoice for the fee would change the calculation: the expected payout would instead be ৳900, creating a ৳170 shortfall on the same final settlement. The fee treatment must come from the effective agreement, not an AI guess.
+
+### What happens if the courier changes its payout statement?
+
+```mermaid
+flowchart TD
+    A["Provisional payout: 730 BDT"] --> B["Wait for final evidence"]
+    B --> C["Final payout: 730 BDT"]
+    C --> D["Open 100 BDT discrepancy"]
+    D --> E["Prepare reviewable draft"]
+    E --> F["Corrected final payout: 830 BDT"]
+    F --> G["Recalculate and invalidate stale draft"]
+    G --> H["Matched; retain history"]
+```
+
+Duplicate imports should not create duplicate cases. A corrected statement must supersede old evidence, make a stale draft ineligible for approval and preserve the audit trail. This is an illustrative product scenario, not a live courier integration or benchmark.
+
+## Who uses ParcelProof?
+
+| Role | Responsibilities |
+| --- | --- |
+| Merchant operations analyst | Import records, review the reconciliation queue, investigate discrepancies and prepare drafts. |
+| Independent reviewer | Confirm evidence, approve or reject a proposed action, and prevent self-approval. |
+| Operations lead | Monitor outstanding cases, queues, failures and team activity. |
+| Maintainer | Manage the local services, job recovery, configuration and technical diagnostics. |
+
+## Product functionality
+
+**Implemented** indicates a verified foundation in the repository. **Planned** describes the specified upcoming product behavior.
+
+| Module | Capabilities | Status |
+| --- | --- | --- |
+| Authentication and authorization | Seeded identities, password hashing, authenticated sessions, CSRF and permission checks | Implemented foundation |
+| Data model | Merchant, users, sources, agreements, parcels, evidence, cases, jobs, receipts and audit records | Implemented foundation |
+| API foundation | Typed FastAPI service, migrations and domain persistence | Implemented foundation |
+| Source intake | Structured file ingestion, validation, import results and controlled source handling | Planned |
+| Evidence integrity | Revision tracking, duplicates, source conflicts, effective agreements and finality checks | Planned domain behavior |
+| Reconciliation | Expected payout, actual payout, partial collection, fee handling and discrepancy classification | Planned |
+| Case management | Work queue, case records, evidence timeline, calculation history and stale-state handling | Planned |
+| NLP-assisted triage | Classify English, Bangla, Banglish and mixed-language courier messages, with human review | Planned |
+| Draft preparation | Evidence-linked inquiry drafts with controlled templates | Planned |
+| Approval | Role-separated review, reject/approve, immutable draft snapshots and version checks | Planned |
+| n8n orchestration | Intake, reconciliation, language triage, simulated dispatch and recovery workflows | Planned |
+| Receipts and audit | Store outcomes, decisions, receipt references and traceable event history | Planned domain behavior |
+| Recovery | Retry failed jobs, deduplicate effects and report operational incidents | Planned |
+| Operator interface | Import screens, queue, case detail, message review, approvals and health | Planned |
+
+## User interfaces
+
+The following screen flow shows the intended operator experience. It is a conceptual navigation diagram, not a screenshot of shipped software.
+
+```mermaid
+flowchart LR
+    A["Sign in"] --> B["Operations dashboard"]
+    B --> C["Source imports"]
+    B --> D["Reconciliation queue"]
+    D --> E["Case detail"]
+    E --> F["Messages and evidence"]
+    E --> G["Prepare inquiry draft"]
+    G --> H["Independent review inbox"]
+    H --> I["Decision and receipt"]
+    B --> J["Job health and audit"]
+```
+
+### Interface design inventory
+
+| Screen | Main information and controls |
+| --- | --- |
+| Sign-in | Authenticated session and role-appropriate access. |
+| Operations dashboard | Reconciliation queue summary, aging and outstanding case categories. |
+| Import history | Source, file status, row validation, duplicates, conflicts and import errors. |
+| Import preview | Parsed records, accepted/rejected rows and validation feedback. |
+| Work queue | Filters by source, parcel, age, case status and discrepancy category. |
+| Case detail | Expected and actual payout, difference, agreement, source revisions and calculation breakdown. |
+| Evidence timeline | Linked order, delivery, statement and message records, including corrected versions and stale warnings. |
+| Message review | Original text, proposed language/intent classification, confidence and operator correction. |
+| Draft editor | Proposed inquiry, evidence references and frozen revision context. |
+| Reviewer inbox | Pending drafts, independent approval controls and current-evidence validation. |
+| Receipt and case history | Decision, simulated dispatch result, receipt and previous revisions. |
+| Operations and audit | Job health, retry/recovery controls, incidents and auditable history. |
+
+### Conceptual case-detail layout
+
+```mermaid
+flowchart TB
+    A["Case: parcel reference + discrepancy status"]
+    A --> B["Expected / actual / difference"]
+    A --> C["Evidence and source revisions"]
+    B --> D["Calculation and effective fee agreement"]
+    C --> E["Order · Delivery · Payout · Messages"]
+    D --> F["Proposed action + review state"]
+    E --> F
+    F --> G["Independent reviewer decision"]
+```
+
+Real interface screenshots should replace or complement these conceptual diagrams after the relevant UI development batches pass.
+
+## Automation design: n8n
+
+n8n is intended to coordinate repeatable workflows, while the API remains responsible for financial calculations, validation, approval rules and persistent state. A workflow must not independently invent a payout amount or bypass the review process.
+
+```mermaid
+flowchart LR
+    A["Source event"] --> B["n8n intake"]
+    B --> C["API validation and persistence"]
+    C --> D["Reconciliation job"]
+    D --> E["Case or matched result"]
+    E --> F["Language triage / draft assistance"]
+    F --> G["Human approval gate"]
+    G --> H["Simulated dispatch"]
+    H --> I["API receipt and audit"]
+    H -->|Failure| J["Recovery / incident workflow"]
+    J --> I
+```
+
+| Workflow area | Intended responsibility |
+| --- | --- |
+| Intake and validation | Route incoming records to the approved API and handle rejected events. |
+| Reconciliation | Schedule calculation against trusted, current evidence. |
+| Language triage | Route message classification and uncertain results to human review. |
+| Simulated dispatch | Process approved proposals without sending real courier communications. |
+| Recovery | Resume or retry failed operations without duplicating completed effects. |
+| Failure reporting | Preserve failures and surface incidents to operators. |
+
+## System architecture
+
+```mermaid
+flowchart TB
+    O["Merchant operators and reviewers"]
+    O --> UI["React operator desk - planned"]
+    UI --> GW["Private gateway - planned"]
+    GW --> API["FastAPI domain API"]
+    API --> DB[("PostgreSQL application database")]
+    API --> AUTH["Session and role enforcement"]
+    SOURCES["Order / delivery / fee / payout fixtures"] -.-> N8N["n8n - planned"]
+    N8N -.-> API
+    N8N -.-> NDB[("Separate n8n database")]
+    API -.-> REC["Reconciliation and case services - planned"]
+    REC -.-> DB
+    API -.-> NLP["Local NLP classification - planned"]
+    REC -.-> APP["Human approval and simulated dispatch"]
+    APP -.-> DB
+    API -.-> OBS["Health, audit and recovery"]
+```
+
+### Design principles
+
+- **Single source of truth:** PostgreSQL stores application state; n8n coordinates rather than owns financial decisions.
+- **Evidence before calculation:** Financial conclusions depend on trusted, current source revisions and effective fee agreements.
+- **Deterministic money logic:** BDT settlement rules are implemented in the domain layer, not delegated to a language model.
+- **Least privilege:** Separate roles and databases, authenticated sessions, independent review and scoped permissions.
+- **Safe automation:** Retry and deduplicate jobs, retain receipts and block stale or unauthorized proposals.
+- **Local-first scope:** One fictional merchant and controlled test fixtures; no actual bank, courier payment or external financial action.
+
+## Technology stack
+
+<p align="center">
+  <img src="https://skillicons.dev/icons?i=python,fastapi,postgres,docker,nodejs,react,ts,git" alt="Python, FastAPI, PostgreSQL, Docker, Node.js, React, TypeScript and Git">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/SQLAlchemy-a82b38?style=flat-square&logo=sqlalchemy&logoColor=white" alt="SQLAlchemy">
+  <img src="https://img.shields.io/badge/Alembic-Migrations-334155?style=flat-square" alt="Alembic">
+  <img src="https://img.shields.io/badge/n8n-planned-ea4b71?style=flat-square&logo=n8n&logoColor=white" alt="n8n planned">
+  <img src="https://img.shields.io/badge/pytest-0a7ea4?style=flat-square&logo=pytest&logoColor=white" alt="pytest">
+</p>
+
+| Layer | Technology | Purpose / delivery |
+| --- | --- | --- |
+| API | Python, FastAPI, Pydantic | Typed API, request validation, domain services |
+| ORM and persistence | SQLAlchemy, PostgreSQL, Alembic | Data model, migrations, constraints and transaction boundaries |
+| Security | Argon2id, session cookies, CSRF checks | Authentication and role-aware requests |
+| Infrastructure | Docker, Docker Compose | Reproducible local services and isolated databases |
+| Tooling | Node.js 24+, npm | Project commands, setup and batch verification |
+| Automation | n8n Community Edition | Planned orchestration and job handling |
+| Frontend | React, TypeScript | Planned operations and reviewer interface |
+| Language assistance | Local NLP classification | Planned multilingual message triage |
+| Testing | pytest, Node test tools | API, authentication and infrastructure checks |
+| Browser tests | Playwright | Planned end-to-end UI verification |
+| Monitoring | Prometheus, Grafana | Optional planned operational observability |
+
+## Requirements and safeguards
+
+### Functional requirements
+
+- Import structured source records, validate identity and retain revisions.
+- Resolve duplicate or conflicting evidence without silently overwriting facts.
+- Use verified collected COD, effective fee treatment and finalized payout statements to calculate discrepancies.
+- Create auditable cases and update them when relevant source evidence changes.
+- Provide human-reviewed message classification and evidence-linked draft generation.
+- Reject stale approvals and prevent the draft author from independently approving their own action.
+- Simulate dispatch only after approval, with receipts and recovery controls.
+
+### Non-functional requirements
+
+| Requirement | Design approach |
+| --- | --- |
+| Financial correctness | Deterministic BDT rules, explicit agreements and tests of partial payment and fee variants. |
+| Integrity | Immutable history where required, source revisions, constraints and idempotency. |
+| Security | Password hashing, session validation, CSRF protection and separated application/automation roles. |
+| Reliability | Durable records, transactional decisions, recoverable jobs and duplicate protection. |
+| Traceability | Every case and decision links to evidence, calculations and responsible identities. |
+| Usability | Clear amount breakdowns, queue filters, exceptions, approval status and recovery controls. |
+| Privacy | Local-only development fixtures; no production customer records in the demonstration. |
+
+## Local development
+
+**Prerequisites:** Node.js 24+, npm, Docker with Compose, Git, and the disk capacity required by the project's doctor check. Follow the repository setup guidance before starting services.
+
+```bash
+git clone https://github.com/dev-mojammel-hosain/ParcelProof.git
+cd ParcelProof
+npm run doctor
+npm run init-env
+npm run up
+npm run migrate
+npm run seed
+npm run check
+```
+
+Stop local development services when finished:
+
+```bash
+npm run down
+```
+
+Use seeded development identities and fictional data only. The gateway/TLS batch is still pending at this snapshot, so the browser operator workflow is not yet available as a complete runnable product. Do not expose internal database/API ports or commit credentials.
+
+## Testing and engineering evidence
+
+| Verified area | Evidence as of B05 |
+| --- | --- |
+| Environment foundation | Doctor checks and local Docker service setup verified in closed batches |
+| Database | 28 business tables in the application schema, two migration revisions |
+| Authentication | Session handling, role isolation, Argon2id password hashing and CSRF foundation |
+| API tests | 232 pytest tests recorded in the project state |
+| Closed batches | B00–B05 passed |
+
+See [development state](.parcelproof/PROJECT_STATE.md), [development ledger](.parcelproof/DEVELOPMENT_LEDGER.md) and [requirements traceability](docs/REQUIREMENTS_TRACEABILITY.md) for verification records.
+
+Planned acceptance coverage includes duplicate imports, conflicting evidence, provisional versus final statements, partial COD collection, fee treatment, corrected statements, stale approvals, review separation, simulated dispatch and recovery. These complete product scenarios have not passed acceptance testing at this snapshot.
+
+## Development progress
+
+Snapshot: **24 December 2026**. Six of 31 development batches passed.
+
+| Stage | Scope | Status |
+| --- | --- | --- |
+| B00–B05 | Environment, service foundation, data model, authentication | Passed |
+| B06 | Gateway and TLS | Next |
+| B07–B08 | n8n foundation and fixtures | Planned |
+| B09–B14 | Intake, evidence and reconciliation domain workflows | Planned |
+| B15–B17 | Language triage and draft assistance | Planned |
+| B18–B21 | Operator desk and reviewer experience | Planned |
+| B22–B24 | Receipts, recovery and operations | Planned |
+| B25–B30 | Acceptance, verification and handover | Planned |
+
+**Current limitations:** The domain reconciliation engine, n8n workflow integrations, NLP and operator desk are not yet delivered. The intended pilot is limited to one fictional merchant, BDT settlement and simulated dispatch. It is not a courier, payment or refund processing service. No live public deployment or real courier payout processing is claimed.
+
+## Project documentation
+
+- [Product requirements (PRD)](ParcelProof-PRD.md)
+- [Software architecture (SAD)](ParcelProof-SAD.md)
+- [Technical design (TDD)](ParcelProof-TDD.md)
+- [Scope of work (SOW)](ParcelProof-SOW.md)
+- [Roadmap](ParcelProof-Roadmap.md)
+- [Data model](docs/DATA_MODEL.md)
+- [Authentication](docs/AUTH.md)
+- [Development plan](docs/DEVELOPMENT_PLAN.md)
+- [Current state](.parcelproof/PROJECT_STATE.md)
 
 ---
 
-## What exists today
+**Developed by Mojammel Hosain Jesan** · [GitHub](https://github.com/dev-mojammel-hosain)
 
-| Path | Purpose |
-|---|---|
-| `ParcelProof-PRD.md` | Product requirements — behaviour, roles, screens, measures |
-| `ParcelProof-SAD.md` | Software architecture — boundaries, trust, guarantees |
-| `ParcelProof-TDD.md` | Technical design — schemas, contracts, workflows, tests |
-| `ParcelProof-SOW.md` | Statement of work — deliverables, work packages, acceptance |
-| `ParcelProof-Specifications.pdf` | Frozen PDF copy of the four documents |
-| `ParcelProof-v1.0.zip` | Frozen archive of the same four documents (duplicate) |
-| `AGENTS.md` | Working agreement, conventions and hard rules for contributors |
-| `docs/ENVIRONMENT_AUDIT.md` | What the host actually has, and what it lacks |
-| `docs/ARCHITECTURE_REVIEW.md` | Findings, contradictions, risks and version proposals |
-| `docs/DEVELOPMENT_PLAN.md` | 31 dependency-ordered development batches |
-| `docs/REQUIREMENTS_TRACEABILITY.md` | R01–R12 → T01–T18 → W01–W08 → batches |
-| `docs/DATA_MODEL.md` | Schema, ER diagram, data dictionary, privilege matrix, recovery |
-| `docs/AUTH.md` | Authentication, session lifecycle, capability matrix, service scopes |
-| `.parcelproof/` | Project state, ledger, decisions, blockers, session log |
-| `scripts/task.mjs` | Cross-platform task runner; `doctor` (B01) through `seed` (B05) |
-| `services/api/` | FastAPI service: health, error envelope, trace IDs, JSON logs, auth (B03, B05) |
-| `infra/` | Compose topology, PostgreSQL init, API Dockerfile |
-| `contracts/` | Generated `openapi.json` and `reason-codes.json`, diffed by `check` |
-| `tests/b01/` | 45 task-runner and environment checks (`node:test`, no dependencies) |
-| `tests/b02/` | 54 database and topology checks |
-| `tests/b03/` | 41 contract, image, topology and secret-leak checks |
-| `tests/b04/` | 25 migration, invariant and privilege checks |
-| `tests/b05/` | 5 seeder task checks |
-| `evidence/runs/` | Sanitised run evidence: doctor JSON, exit codes, TAP output |
-| `package.json` | Script aliases only — no host runtime dependencies |
-
-The four specification documents, the PDF and the zip are **frozen baseline
-D01** and are never edited.
-
-## The reference case
-
-| Item | Value |
-|---|---|
-| Case / order / parcel | `C-1042` / `O-1042` / `P-1042` |
-| Buyer | `B-40` |
-| Currency | BDT, stored as integer minor units (৳1 = 100) |
-| Order total | ৳1,500 (`150000`) |
-| Claimed and collected | ৳900 (`90000`), partial delivery approved |
-| Net fee agreement | ৳70 (`7000`) → expected payout ৳830 (`83000`) |
-| Provisional statement | ৳730 (`73000`) → waiting, no inquiry |
-| Finalised statement v2 | ৳730 → **Review**, shortfall ৳100 (`10000`) |
-| Correction v3 | ৳830 → **Matched**; earlier draft withdrawn; stale approval denied |
-| Separate-invoicing variant | Fee invoiced separately → expected ৳900, shortfall ৳170 |
-
-## What the system will be
-
-```
-Browser ──▶ gateway + React desk (loopback :8443, local TLS)
-                │
-                ▼
-           FastAPI case service ──▶ PostgreSQL (app DB + n8n DB)
-                │                        ▲
-                ├──▶ local inference      │  sandbox receipt ledger
-                └──▶ n8n workflows ───────┘  (WF01–WF06, private network)
-```
-
-- **FastAPI** owns identity, validation, the case record, monetary rules and
-  audit. It is the only application write path.
-- **PostgreSQL** holds durable state, jobs, receipts and the immutable audit.
-- **n8n Community Edition** orchestrates intake, reconciliation, message
-  triage, simulated dispatch, recovery sweeps and failure reporting.
-- **A local classifier** proposes an intent and extracted claims. It never
-  establishes identity, fee, payout or authority.
-- **A sandbox receipt ledger** records simulated inquiries only. There is no
-  payment authority and no real courier connection.
-
-## Isolation
-
-ParcelProof runs as its own Docker Compose project with its own networks,
-volumes, databases, roles and secrets. It never shares a network, volume,
-database or port with FlowForge or any other project on this host.
-
-| Resource | ParcelProof | Reserved by another local project |
-|---|---|---|
-| Compose project | `parcelproof` | `flowforge` |
-| Networks | `parcelproof_edge`, `parcelproof_internal` | `flowforge-loopback`, `flowforge_default` |
-| Volumes | `parcelproof_pgdata`, `parcelproof_n8ndata`, `parcelproof_n8nstorage` | `supabase_*_FlowForge` |
-| Host ports | 8443, 5678 (loopback) | 54321, 54322, 54324 |
-| Databases | `parcelproof`, `n8n` (inside ParcelProof's own PostgreSQL) | Supabase `postgres` |
-
-## Roadmap
-
-| Stage | Work packages | Deliverable | Status |
-|---|---|---|---|
-| Baseline | D01 | Specifications, P01 audit and plan | **Complete** |
-| Foundation | W01 (B01–B08) | Task runner, database, API skeleton and contract, schema, auth, gateway, n8n, fixtures | **In progress** — B01–B05 PASS |
-| Slice | W01–W03 | Import, verified delivery, deterministic calculation, correction invalidation | Pending |
-| Language and desk | W04–W05 | Local classifier, queue, case detail, review path, roles | Pending |
-| Reliability | W06 | Workflows WF04–WF06, receipts, recovery, exports | Pending |
-| Verification | W07 | Concurrency, performance, ML, security, outage suites | Pending |
-| Handover | W08 | Clean install, restore rehearsal, walkthrough, evidence index | Pending |
-
-## Getting started
-
-Available now (B01 + B02 + B03 + B04 + B05):
-
-```powershell
-npm run doctor                        # environment and port report, no secrets
-npm run --silent doctor -- --json     # same, machine-readable
-npm run doctor -- --db                # adds the live database section
-npm run --silent init-env             # generate .env (refuses to overwrite)
-npm run up                            # start the parcelproof stack (db + api)
-npm run down                          # stop it; volumes are never removed
-npm run migrate                       # apply Alembic migrations; records the revision
-npm run migrate -- --check            # head / applied / expected consistency
-npm run seed                          # sandbox identities and service credential
-npm run seed -- --check               # report identities without writing
-npm run check                           # lint, format, pytest, contract diff
-npm run check -- --contract             # contract drift gate
-npm run check -- --update               # regenerate contracts/*.json
-npm run test:b01                        # 45 task-runner checks
-npm run test:b02                        # 54 database and topology checks
-npm run test:b03                        # 41 contract and image checks
-npm run test:b04                        # 25 migration, invariant and privilege checks
-npm run test:b05                        # 5 seeder task checks
-```
-
-Exit codes: `0` all checks pass, `1` a check failed, `2` usage error or task not
-implemented. Tasks from later batches (`workflows`, `e2e`, …) exit 2 and name the
-batch that will implement them.
-
-The API is reachable only on the project's internal network — no host port is
-published until the gateway lands in B06. Inside the network it serves
-`GET /health/live`, `GET /health/ready`, `/openapi.json`, `/docs` and the
-`/v1/auth/*` endpoints. All Python (lint, tests, contract export) runs inside the
-pinned 3.13 image, so nothing is installed on the host.
-
-A browser cannot sign in yet: the session cookie is `Secure`, so it is only sent
-over HTTPS, and the local gateway arrives in B06. `npm run seed` puts the four
-sandbox passwords in the git-ignored `.env`; `docs/AUTH.md` explains the flow,
-the capability matrix and how to revoke a session or a credential.
-
-`doctor` reports tools, the three required ports, free space on the Docker
-drive, the containers it can see, and whether each secret is set — never a
-value. It fails below 10 GiB free and warns below the 20 GiB advisory target;
-a separate `readiness` section applies the per-batch gates from D-030.
-
-`up` refuses to run unless the compose project resolves to `parcelproof`, the
-env file holds real secrets, and free space meets the current stage floor
-(15 GiB for B02).
-
-## Documentation map
-
-- Start here: `AGENTS.md` → `.parcelproof/PROJECT_STATE.md`
-- Why the design is what it is: `docs/ARCHITECTURE_REVIEW.md` and
-  `.parcelproof/DECISIONS.md`
-- What is blocked: `.parcelproof/BLOCKERS.md`
-- What to build next: `docs/DEVELOPMENT_PLAN.md`
-- How requirements map to tests: `docs/REQUIREMENTS_TRACEABILITY.md`
-- What the machine can do: `docs/ENVIRONMENT_AUDIT.md`
-
-## Boundaries
-
-No real transfers, refunds, bank connections, courier messages, live inbox
-credentials, customer scoring, legal decisions, public signup or billing.
-Multi-courier workflows, production hosting and voice notes need a separate
-scope decision. The demo uses invented records only.
